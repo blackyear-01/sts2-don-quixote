@@ -338,6 +338,8 @@ public sealed class DonQuixoteHardBloodOrb : DonQuixoteHardBloodCard
         // 描述：伤害不受「难以杀灭」「滑溜」「无实体」影响 → 逐个目标走无视减免的伤害。
         foreach (Creature DonQuixote_hitTarget in DonQuixote_targets)
         {
+            int DonQuixote_hpBefore = DonQuixote_hitTarget.CurrentHp;
+
             await DonQuixoteBloodMagic.DonQuixote_DamageIgnoringLimits(
                 DonQuixote_choiceContext,
                 DonQuixote_hitTarget,
@@ -346,6 +348,14 @@ public sealed class DonQuixoteHardBloodOrb : DonQuixoteHardBloodCard
                 this,
                 DonQuixote_cardPlay,
                 ValueProp.Move);
+
+            int DonQuixote_hpAfter = DonQuixote_hitTarget.CurrentHp;
+            DonQuixoteModEntry.DonQuixote_Logger?.Info(
+                "[DonQuixote] blood orb apply " + DonQuixote_damage.ToString("0.##")
+                + " hp " + DonQuixote_hpBefore + " => " + DonQuixote_hpAfter
+                + " actual=" + Math.Max(0, DonQuixote_hpBefore - DonQuixote_hpAfter)
+                + " dead=" + DonQuixote_hitTarget.IsDead,
+                0);
         }
 
         foreach (Creature DonQuixote_target in DonQuixote_targets)
