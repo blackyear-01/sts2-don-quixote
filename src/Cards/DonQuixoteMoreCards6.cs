@@ -593,7 +593,7 @@ public sealed class DonQuixoteEndFoolishFight : ModCardTemplate, IDonQuixoteCorr
 }
 
 /// <summary>
-/// 为了不再动摇：1 费技能，获得 7 层摇曳【血魔】，血铸 5。
+/// 为了不再动摇：1 费技能，获得 7 层摇曳【血魔】，血铸 3（升级 15 层、血铸 5）。
 /// </summary>
 [RegisterCard(typeof(DonQuixoteCardPool))]
 public sealed class DonQuixoteNoLongerWaver : ModCardTemplate, IDonQuixoteBloodForgeCard
@@ -618,7 +618,7 @@ public sealed class DonQuixoteNoLongerWaver : ModCardTemplate, IDonQuixoteBloodF
     protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[]
     {
         new DynamicVar("Wavering", 7m),
-        new DynamicVar("Forge", 5m),
+        new DynamicVar("Forge", 3m),
     };
 
     protected override async Task OnPlay(PlayerChoiceContext DonQuixote_choiceContext, CardPlay DonQuixote_cardPlay)

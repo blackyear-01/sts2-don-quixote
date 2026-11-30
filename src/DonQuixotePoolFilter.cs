@@ -24,10 +24,19 @@ internal static class DonQuixoteCorruptedCardPoolPatch
         List<CardModel> DonQuixote_kept = new List<CardModel>();
         bool DonQuixote_dropped = false;
 
+        // 关掉堕落值机制时，堕落卡唯一的来源就是卡牌奖励，所以不能再从奖励池里剔除。
+        bool DonQuixote_keepCorrupted = !DonQuixoteSettingsPage.DonQuixote_CorruptionEnabled;
+
         foreach (CardModel DonQuixote_card in __result)
         {
             // 堕落版本 / 衍生卡 / 「不可通过选卡获得」的卡都不进随机卡池 （最后一种仍然留在卡牌图鉴里。
-            if (DonQuixote_card is IDonQuixoteCorruptedCard or IDonQuixoteTokenCard or IDonQuixoteUnselectableCard)
+            if (DonQuixote_card is IDonQuixoteTokenCard or IDonQuixoteUnselectableCard)
+            {
+                DonQuixote_dropped = true;
+                continue;
+            }
+
+            if (DonQuixote_card is IDonQuixoteCorruptedCard && !DonQuixote_keepCorrupted)
             {
                 DonQuixote_dropped = true;
                 continue;

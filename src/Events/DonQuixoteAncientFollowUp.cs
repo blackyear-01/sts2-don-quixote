@@ -492,6 +492,14 @@ internal static class DonQuixoteAncientFollowUp
             return false;
         }
 
+        // 设置里关掉「非本模组角色仍启用特殊事件」：单人非堂吉诃德角色不再走后续事件。
+        if (!DonQuixoteSettingsPage.DonQuixote_ForeignEventsEnabled
+            && (DonQuixote_owner.RunState?.Players?.Count ?? 1) <= 1
+            && !DonQuixoteEventHelper.DonQuixote_IsDonQuixote(DonQuixote_owner))
+        {
+            return false;
+        }
+
         int DonQuixote_index = DonQuixote_owner.RunState?.CurrentActIndex ?? -1;
         if (DonQuixote_index < 0 || DonQuixote_index > 2)
         {

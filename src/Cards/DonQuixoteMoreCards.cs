@@ -43,7 +43,7 @@ public abstract class DonQuixoteHardBloodCard : ModCardTemplate
 }
 
 /// <summary>
-/// 由血所铸就：1 费，血宴 10，获得 2 层硬血（升级：血宴 15，5 层硬血）。
+/// 由血所铸就：1 费，获得 1 层硬血，血宴 10 额外获得 4 层（升级：3 层，血宴 10 额外 7 层）。
 /// </summary>
 [RegisterCard(typeof(DonQuixoteCardPool))]
 public sealed class DonQuixoteForgedOfBlood : DonQuixoteBloodFeastCard
@@ -61,8 +61,8 @@ public sealed class DonQuixoteForgedOfBlood : DonQuixoteBloodFeastCard
     protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[]
     {
         new DynamicVar("BloodFeast", 10m),
-        new DynamicVar("HardBlood", 2m),
-        new DynamicVar("GateHardBlood", 5m),
+        new DynamicVar("HardBlood", 1m),
+        new DynamicVar("GateHardBlood", 4m),
     };
 
     public override int DonQuixote_BloodFeastCost => DonQuixote_Var("BloodFeast");
@@ -70,8 +70,8 @@ public sealed class DonQuixoteForgedOfBlood : DonQuixoteBloodFeastCard
     protected override void OnUpgrade()
     {
         // 卡牌.doc：升级只提高两条硬血的数量，血宴仍然是 10。
-        DynamicVars["HardBlood"].UpgradeValueBy(3m);
-        DynamicVars["GateHardBlood"].UpgradeValueBy(5m);
+        DynamicVars["HardBlood"].UpgradeValueBy(2m);
+        DynamicVars["GateHardBlood"].UpgradeValueBy(3m);
     }
 
     protected override async Task OnPlay(PlayerChoiceContext DonQuixote_choiceContext, CardPlay DonQuixote_cardPlay)

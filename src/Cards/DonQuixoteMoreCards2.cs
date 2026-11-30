@@ -551,10 +551,10 @@ public sealed class DonQuixoteJustAWindmill : DonQuixoteBloodFeastCard, IDonQuix
 }
 
 /// <summary>
-/// 堂吉诃德派硬血 2 式-硬血：1 费技能。
+/// 堂吉诃德派硬血 2 式-硬血：1 费，施加 2 层流血与 3 级流血，获得 5 层硬血（升级 6 级、15 层）。
 /// </summary>
 [RegisterCard(typeof(DonQuixoteCardPool))]
-public sealed class DonQuixoteHardBloodForm2 : DonQuixoteBloodFeastCard
+public sealed class DonQuixoteHardBloodForm2 : ModCardTemplate
 {
     /// <summary>
     /// 卡面插画（资源\卡牌\堂吉诃德派硬血2式-硬血.png）。
@@ -568,13 +568,10 @@ public sealed class DonQuixoteHardBloodForm2 : DonQuixoteBloodFeastCard
 
     protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[]
     {
-        new DynamicVar("BloodFeast", 3m),
         new DynamicVar("HardBlood", 5m),
         new DynamicVar("BleedLayers", 2m),
         new DynamicVar("BleedStrength", 3m),
     };
-
-    public override int DonQuixote_BloodFeastCost => DonQuixote_Var("BloodFeast");
 
     protected override void OnUpgrade()
     {
@@ -589,12 +586,11 @@ public sealed class DonQuixoteHardBloodForm2 : DonQuixoteBloodFeastCard
             Owner.Creature,
             Owner.Creature,
             this,
-            DonQuixote_Var("BleedStrength"),
-            DonQuixote_Var("BleedLayers"));
+            DynamicVars["BleedStrength"].IntValue,
+            DynamicVars["BleedLayers"].IntValue);
 
-        // 血宴 3：条件触发，够了才获得硬血。
-        int DonQuixote_hardBlood = DonQuixote_Var("HardBlood");
-        if (DonQuixote_hardBlood > 0 && await DonQuixote_TriggerBloodFeast(DonQuixote_choiceContext))
+        int DonQuixote_hardBlood = DynamicVars["HardBlood"].IntValue;
+        if (DonQuixote_hardBlood > 0)
         {
             await PowerCmd.Apply<DonQuixotePowerHardBlood>(
                 DonQuixote_choiceContext,

@@ -104,6 +104,12 @@ internal static class DonQuixoteCorruption
             return;
         }
 
+        // 设置里关掉堕落值机制：手牌不再被转化（堕落卡改为从卡牌奖励里拿）。
+        if (!DonQuixoteSettingsPage.DonQuixote_CorruptionEnabled)
+        {
+            return;
+        }
+
         if (DonQuixote_corruption < DonQuixote_source.DonQuixote_CorruptAt)
         {
             DonQuixoteModEntry.DonQuixote_Logger?.Info(
