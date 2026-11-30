@@ -297,6 +297,8 @@ public sealed class DonQuixoteHardBloodOrb : DonQuixoteHardBloodCard
 
     protected override async Task OnPlay(PlayerChoiceContext DonQuixote_choiceContext, CardPlay DonQuixote_cardPlay)
     {
+        int DonQuixote_cost = DonQuixote_HardBloodCost;
+        int DonQuixote_have = DonQuixoteBloodMagic.DonQuixote_HardBlood(Owner.Creature);
         int DonQuixote_consumed = await DonQuixote_PayHardBlood(DonQuixote_choiceContext);
 
         List<Creature> DonQuixote_targets = DonQuixoteBloodMagic.DonQuixote_EnemiesOf(Owner.Creature).ToList();
@@ -323,7 +325,10 @@ public sealed class DonQuixoteHardBloodOrb : DonQuixoteHardBloodCard
         DonQuixote_damage *= DonQuixote_feastMultiplier;
 
         DonQuixoteModEntry.DonQuixote_Logger?.Info(
-            "[DonQuixote] blood orb consumed=" + DonQuixote_consumed
+            "[DonQuixote] blood orb cost=" + DonQuixote_cost
+            + " have=" + DonQuixote_have
+            + " consumed=" + DonQuixote_consumed
+            + " base=" + DynamicVars.Damage.BaseValue.ToString("0.##")
             + " impulse=" + DonQuixote_impulse
             + " feast=" + DonQuixote_total
             + " mult=" + DonQuixote_feastMultiplier.ToString("0.##")
@@ -340,7 +345,7 @@ public sealed class DonQuixoteHardBloodOrb : DonQuixoteHardBloodCard
                 Owner.Creature,
                 this,
                 DonQuixote_cardPlay,
-                ValueProp.Move | ValueProp.Unpowered);
+                ValueProp.Move);
         }
 
         foreach (Creature DonQuixote_target in DonQuixote_targets)

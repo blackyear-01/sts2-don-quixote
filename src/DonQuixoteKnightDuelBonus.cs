@@ -3,6 +3,7 @@ using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.ValueProps;
 
 namespace DonQuixote;
 
@@ -16,14 +17,14 @@ internal static class DonQuixoteKnightDuelBonusPatch
     /// __2 = target，__3 = dealer，__4 = damage，__6 = cardSource。
     /// </summary>
     [HarmonyPrefix]
-    private static void Prefix(Creature __2, Creature __3, ref decimal __4, CardModel __6)
+    private static void Prefix(Creature __2, Creature __3, ref decimal __4, ValueProp __5, CardModel __6)
     {
         if (__4 <= 0m)
         {
             return;
         }
 
-        if (!DonQuixoteKnightDuelBonus.DonQuixote_Applies(__2, __3, __6))
+        if (!DonQuixoteKnightDuelBonus.DonQuixote_Applies(__2, __3, __6, __5))
         {
             return;
         }
@@ -39,7 +40,11 @@ internal static class DonQuixoteKnightDuelBonus
 {
     public const decimal DonQuixote_Multiplier = 1.5m;
 
-    public static bool DonQuixote_Applies(Creature DonQuixote_target, Creature DonQuixote_dealer, CardModel DonQuixote_cardSource)
+    public static bool DonQuixote_Applies(
+        Creature DonQuixote_target,
+        Creature DonQuixote_dealer,
+        CardModel DonQuixote_cardSource,
+        ValueProp DonQuixote_props = ValueProp.Move)
     {
         try
         {
@@ -59,8 +64,8 @@ internal static class DonQuixoteKnightDuelBonus
                 return false;
             }
 
-            // 流血是「生命伤害」，不吃这条增伤（旧实现也只作用于卡面攻击）。
-            if (DonQuixoteBloodMagic.DonQuixote_IgnoreDamageCap)
+            // 流血 / 中毒那类「生命伤害」不吃这条增伤，只有真正的攻击伤害（Move）才算。
+            if (!DonQuixote_props.HasFlag(ValueProp.Move))
             {
                 return false;
             }

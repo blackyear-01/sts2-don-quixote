@@ -7,6 +7,7 @@ using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
 
@@ -290,12 +291,16 @@ internal static class DonQuixoteBloodMagic
         DonQuixotePowerHardBlood DonQuixote_hard = DonQuixote_Find<DonQuixotePowerHardBlood>(DonQuixote_target);
         if (DonQuixote_hard == null)
         {
+            DonQuixoteModEntry.DonQuixote_Logger?.Info(
+                "[DonQuixote] consume hardblood: no hardblood power on owner (need=" + DonQuixote_amount + ")", 0);
             return 0;
         }
 
         int DonQuixote_have = DonQuixote_hard.Amount;
         if (DonQuixote_have <= 0)
         {
+            DonQuixoteModEntry.DonQuixote_Logger?.Info(
+                "[DonQuixote] consume hardblood: power amount is " + DonQuixote_have + " (need=" + DonQuixote_amount + ")", 0);
             return 0;
         }
 
@@ -763,7 +768,8 @@ internal static class DonQuixoteBloodMagic
     }
 
     /// <summary>
-    /// 造成「无视一切减免」的伤害：不改动对方身上的任何状态（以前是摘掉再装回。
+    /// 造成「无视限伤」的伤害：照常吃力量 / 易伤 / 堕落值 / 骑士等所有增减伤，
+    /// 只是跳过「难以杀灭」「无实体」「滑溜」这类把最终伤害压小的上限钩子。
     /// </summary>
     public static async Task DonQuixote_DamageIgnoringLimits(
         PlayerChoiceContext DonQuixote_ctx,
@@ -784,14 +790,16 @@ internal static class DonQuixoteBloodMagic
         DonQuixote_IgnoreDamageCap = true;
         try
         {
+            // 只跑「加伤 / 减伤」两类钩子，Cap 那一段（限伤）刻意跳过。
             await CreatureCmd.Damage(
                 DonQuixote_ctx,
-                DonQuixote_target,
+                new List<Creature> { DonQuixote_target },
                 DonQuixote_amount,
                 DonQuixote_props,
                 DonQuixote_dealer,
                 DonQuixote_source,
-                DonQuixote_cardPlay);
+                DonQuixote_cardPlay,
+                ModifyDamageHookType.Additive | ModifyDamageHookType.Multiplicative);
         }
         finally
         {

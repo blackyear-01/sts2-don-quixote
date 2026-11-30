@@ -38,6 +38,15 @@ internal static class DonQuixoteRawDamagePatch
             return;
         }
 
+        // 攻击卡伤害（Move）不吃「整条 ModifyDamage 结果抹平」这套：
+        // 它需要正常吃到力量 / 易伤 / 堕落值 / 骑士等加成，
+        // 限伤由 DonQuixote_DamageIgnoringLimits 里跳过 Cap 钩子来完成。
+        if (__5.HasFlag(ValueProp.Move))
+        {
+            DonQuixote_tracking = false;
+            return;
+        }
+
         // 「白月骑士-决斗对象」把这一下完全归零时，这里也不要记原始值。
         if (DonQuixoteWhiteMoonDuelRules.DonQuixote_Zeroed(__2, __3))
         {

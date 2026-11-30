@@ -589,3 +589,104 @@ public sealed class DonQuixoteEnchantConsoleCmd : AbstractConsoleCmd
             "[DonQuixote] indestructible enchant applied to " + DonQuixote_card.Id.Entry, 0);
     }
 }
+
+/// <summary>
+/// 控制台命令：dq_hardblood &lt;amount:int&gt; — 增减堂吉诃德自身的硬血层数（负数为减少）。
+/// </summary>
+public sealed class DonQuixoteHardBloodConsoleCmd : AbstractConsoleCmd
+{
+    public override string CmdName => "dq_hardblood";
+
+    public override string Args => "<amount:int> (negative to reduce)";
+
+    public override string Description => "Add or remove Hardblood for Don Quixote.";
+
+    public override bool IsNetworked => false;
+
+    public override CmdResult Process(Player issuingPlayer, string[] args)
+    {
+        if (args == null || args.Length < 1)
+        {
+            return new CmdResult(false, "usage: dq_hardblood <amount:int> (negative to reduce)");
+        }
+
+        if (!int.TryParse(args[0], out int DonQuixote_amount) || DonQuixote_amount == 0)
+        {
+            return new CmdResult(false, "arg 1 must be a non-zero int, negative to reduce");
+        }
+
+        Creature DonQuixote_player = issuingPlayer?.Creature;
+        if (DonQuixote_player == null)
+        {
+            return new CmdResult(false, "no player creature in the current room");
+        }
+
+        int DonQuixote_before = DonQuixoteBloodMagic.DonQuixote_HardBlood(DonQuixote_player);
+        int DonQuixote_after = DonQuixote_before + DonQuixote_amount;
+        if (DonQuixote_after < 0)
+        {
+            DonQuixote_after = 0;
+        }
+
+        Task DonQuixote_task = DonQuixote_ApplyAsync(DonQuixote_player, DonQuixote_amount);
+        return new CmdResult(
+            DonQuixote_task,
+            true,
+            $"Hardblood {DonQuixote_before} -> {DonQuixote_after} ({DonQuixote_amount:+0;-0})");
+    }
+
+    private static async Task DonQuixote_ApplyAsync(Creature DonQuixote_player, int DonQuixote_amount)
+    {
+        PlayerChoiceContext DonQuixote_ctx = new BlockingPlayerChoiceContext();
+        DonQuixotePowerHardBlood DonQuixote_hard =
+            DonQuixoteBloodMagic.DonQuixote_Find<DonQuixotePowerHardBlood>(DonQuixote_player);
+
+        if (DonQuixote_hard == null)
+        {
+            if (DonQuixote_amount <= 0)
+            {
+                return;
+            }
+
+            await PowerCmd.Apply<DonQuixotePowerHardBlood>(
+                DonQuixote_ctx, DonQuixote_player, DonQuixote_amount, DonQuixote_player, null, false);
+            return;
+        }
+
+        await PowerCmd.ModifyAmount(
+            DonQuixote_ctx, DonQuixote_hard, DonQuixote_amount, DonQuixote_player, null, false);
+    }
+}
+
+/// <summary>
+/// 控制台命令：dq_status — 打印当前的硬血 / 复还的血之冲动 / 血宴 / 消耗血宴总数 / 堕落值。
+/// </summary>
+public sealed class DonQuixoteStatusConsoleCmd : AbstractConsoleCmd
+{
+    public override string CmdName => "dq_status";
+
+    public override string Args => "";
+
+    public override string Description => "Print Don Quixote's Hardblood / Bloodlust / Blood Feast / Feast Spent / Corruption.";
+
+    public override bool IsNetworked => false;
+
+    public override CmdResult Process(Player issuingPlayer, string[] args)
+    {
+        Creature DonQuixote_player = issuingPlayer?.Creature;
+        if (DonQuixote_player == null)
+        {
+            return new CmdResult(false, "no player creature in the current room");
+        }
+
+        string DonQuixote_text =
+            "hardblood=" + DonQuixoteBloodMagic.DonQuixote_HardBlood(DonQuixote_player)
+            + " impulse=" + DonQuixoteBloodMagic.DonQuixote_BloodImpulse(DonQuixote_player)
+            + " bloodfeast=" + DonQuixoteBloodMagic.DonQuixote_BloodFeast(DonQuixote_player)
+            + " feast_total=" + DonQuixoteBloodMagic.DonQuixote_FeastTotal(DonQuixote_player)
+            + " corruption=" + DonQuixoteBloodMagic.DonQuixote_Corruption(DonQuixote_player);
+
+        DonQuixoteModEntry.DonQuixote_Logger?.Info("[DonQuixote] status " + DonQuixote_text, 0);
+        return new CmdResult(true, DonQuixote_text);
+    }
+}
