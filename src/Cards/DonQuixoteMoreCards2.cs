@@ -322,6 +322,14 @@ public sealed class DonQuixoteHardBloodOrb : DonQuixoteHardBloodCard
 
         DonQuixote_damage *= DonQuixote_feastMultiplier;
 
+        DonQuixoteModEntry.DonQuixote_Logger?.Info(
+            "[DonQuixote] blood orb consumed=" + DonQuixote_consumed
+            + " impulse=" + DonQuixote_impulse
+            + " feast=" + DonQuixote_total
+            + " mult=" + DonQuixote_feastMultiplier.ToString("0.##")
+            + " damage=" + DonQuixote_damage.ToString("0.##"),
+            0);
+
         // 描述：伤害不受「难以杀灭」「滑溜」「无实体」影响 → 逐个目标走无视减免的伤害。
         foreach (Creature DonQuixote_hitTarget in DonQuixote_targets)
         {

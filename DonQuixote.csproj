@@ -36,7 +36,14 @@
     </Reference>
   </ItemGroup>
 
-  <Import Project="D:\Steam\steamapps\common\Slay the Spire 2\mods\ritsulib\RitsuLib.References.props" />
+  <!--
+    RitsuLib 的引用路径：优先用 mods\ritsulib（手动安装），找不到就用创意工坊里的同一份。
+    两处都没有时这里会直接报 MSB4019，说明 RitsuLib 没装。
+  -->
+  <Import Project="D:\Steam\steamapps\common\Slay the Spire 2\mods\ritsulib\RitsuLib.References.props"
+          Condition="Exists('D:\Steam\steamapps\common\Slay the Spire 2\mods\ritsulib\RitsuLib.References.props')" />
+  <Import Project="D:\Steam\steamapps\workshop\content\2868840\3747602295\RitsuLib.References.props"
+          Condition="!Exists('D:\Steam\steamapps\common\Slay the Spire 2\mods\ritsulib\RitsuLib.References.props')" />
 
   <!-- 程序集名是 DonQuixoteCiallo，但游戏的模组加载器只会找 <modId>.dll，故构建后再复制一份 DonQuixote.dll。 -->
   <Target Name="DonQuixote_CopyModDll" AfterTargets="Build">
