@@ -15,6 +15,11 @@ namespace DonQuixote;
 /// 2. 先定格 0.35s 让闪避姿势看得清，再按两段三次方曲线往左甩：0.42s 冲到 -440，0.63s 冲到 -2100；
 /// 3. 把 StartDeathAnim 的返回值抬到整段动作的长度，让后续流程等这段演示播完。
 ///
+/// **位移一律走 global_position:x，不走 position:x**：
+/// 玩家死亡后结算画面会把 Visuals 重新挂到它自己的容器下，局部坐标的基准会从 7 变成 487
+/// （同一个人、同一块屏幕，只是换了父节点）。用局部坐标的话这段动画会在重挂瞬间作废，
+/// 看起来就是「人直接消失」；全局坐标不受父节点影响，重挂前后连续。
+///
 /// 复活时把位移还原，避免复活后人物留在画面外。
 /// </summary>
 internal static class DonQuixoteDeathSlide
@@ -36,12 +41,16 @@ internal static class DonQuixoteDeathSlide
     public const float DonQuixote_TotalSeconds =
         DonQuixote_HoldSeconds + DonQuixote_StageOneSeconds + DonQuixote_StageTwoSeconds;
 
-    /// <summary>结算画面里人物所在的层级：拉到很高，保证在背景与黑幕之上。</summary>
-    private const int DonQuixote_GameOverZIndex = 4096;
+    /// <summary>
+    /// 结算画面里人物所在的层级。只求压过天幕背景与渐黑遮罩，不追求盖住结算 UI，
+    /// 所以取一个不大不小的值。
+    /// </summary>
+    private const int DonQuixote_GameOverZIndex = 512;
 
     private sealed class DonQuixote_Rest
     {
-        public float DonQuixote_X;
+        /// <summary>死亡发生那一刻的全局 X（整段位移的起点，重挂不会改变它）。</summary>
+        public float DonQuixote_GlobalX;
 
         public bool DonQuixote_HasValue;
 
@@ -62,7 +71,14 @@ internal static class DonQuixoteDeathSlide
         return DonQuixote_Node?.Entity?.Player?.Character is DonQuixoteCharacter;
     }
 
-    public static void DonQuixote_PlaySlide(NCreature DonQuixote_Node, bool DonQuixote_restart = false)
+    /// <summary>
+    /// 开始（或重播）死亡位移。
+    /// </summary>
+    /// <param name="DonQuixote_reset">
+    /// 为 true 时把当前全局 X 记为新的起点。只在 StartDeathAnim 里传 true；
+    /// 重挂之后不需要重置（全局坐标本来就是连续的），也就不需要重播。
+    /// </param>
+    public static void DonQuixote_PlaySlide(NCreature DonQuixote_Node, bool DonQuixote_reset = false)
     {
         NCreatureVisuals DonQuixote_Visuals = DonQuixote_Node?.Visuals;
         if (DonQuixote_Visuals == null || !GodotObject.IsInstanceValid(DonQuixote_Visuals))
@@ -71,27 +87,10 @@ internal static class DonQuixoteDeathSlide
         }
 
         DonQuixote_Rest DonQuixote_Rest = DonQuixote_RestPositions.GetOrCreateValue(DonQuixote_Visuals);
-        // 结算画面会把 Visuals 挂到自己的容器下（局部坐标变了），所以那里要按新坐标重新起一段。
-        if (DonQuixote_restart || !DonQuixote_Rest.DonQuixote_HasValue)
+        if (DonQuixote_reset || !DonQuixote_Rest.DonQuixote_HasValue)
         {
-            DonQuixote_Rest.DonQuixote_X = DonQuixote_Visuals.Position.X;
+            DonQuixote_Rest.DonQuixote_GlobalX = DonQuixote_Visuals.GlobalPosition.X;
             DonQuixote_Rest.DonQuixote_HasValue = true;
-        }
-
-        if (DonQuixote_restart)
-        {
-            // 结算画面里角色和背景、黑幕处在同一棵树上：把人提到最上层，避免甩出去的这段被遮住
-            // （巴里战有整张天幕背景，普通战斗没有，这一条就是为它加的）。
-            DonQuixote_Visuals.ZIndex = DonQuixote_GameOverZIndex;
-            DonQuixote_Visuals.GetParent()?.MoveChild(DonQuixote_Visuals, -1);
-
-            // AnimateIn 在某些分支会把 _creatureContainer 的子节点 alpha 抹成 0，这里保证能看见。
-            Color DonQuixote_color = DonQuixote_Visuals.Modulate;
-            if (DonQuixote_color.A < 1f)
-            {
-                DonQuixote_color.A = 1f;
-                DonQuixote_Visuals.Modulate = DonQuixote_color;
-            }
         }
 
         if (DonQuixote_Rest.DonQuixote_Tween != null
@@ -101,30 +100,42 @@ internal static class DonQuixoteDeathSlide
             DonQuixote_Rest.DonQuixote_Tween.Kill();
         }
 
-        float DonQuixote_StartX = DonQuixote_Rest.DonQuixote_X;
+        float DonQuixote_StartX = DonQuixote_Rest.DonQuixote_GlobalX;
 
         Tween DonQuixote_Tween = DonQuixote_Visuals.CreateTween();
 
         // 结算结束/游戏结束画面有可能把场景树暂停，Tween 默认跟着节点的处理模式走，这里让它照常推进。
         DonQuixote_Tween.SetPauseMode(Tween.TweenPauseMode.Process);
 
-        // 结算画面里重起的那一段不再重复定格（死亡刚发生时就定格过了），只留一帧让新坐标稳定。
-        DonQuixote_Tween.TweenInterval(DonQuixote_restart ? 0.05f : DonQuixote_HoldSeconds);
+        DonQuixote_Tween.TweenInterval(DonQuixote_HoldSeconds);
 
         // 两段都是三次方加速：先是慢慢被打退，然后越飞越快直到出画。
+        // 用 TweenMethod 直接写 global_position.x —— 结算画面重挂父节点时局部坐标会跳，
+        // 全局坐标不会；不依赖属性路径解析，任何父节点下都稳。
+        Callable DonQuixote_SetX = Callable.From<float>(DonQuixote_X =>
+        {
+            if (!GodotObject.IsInstanceValid(DonQuixote_Visuals))
+            {
+                return;
+            }
+
+            Vector2 DonQuixote_Current = DonQuixote_Visuals.GlobalPosition;
+            DonQuixote_Visuals.GlobalPosition = new Vector2(DonQuixote_X, DonQuixote_Current.Y);
+        });
+
         DonQuixote_Tween
-            .TweenProperty(
-                DonQuixote_Visuals,
-                "position:x",
+            .TweenMethod(
+                DonQuixote_SetX,
+                DonQuixote_StartX,
                 DonQuixote_StartX + DonQuixote_StageOneOffset,
                 DonQuixote_StageOneSeconds)
             .SetTrans(Tween.TransitionType.Cubic)
             .SetEase(Tween.EaseType.In);
 
         DonQuixote_Tween
-            .TweenProperty(
-                DonQuixote_Visuals,
-                "position:x",
+            .TweenMethod(
+                DonQuixote_SetX,
+                DonQuixote_StartX + DonQuixote_StageOneOffset,
                 DonQuixote_StartX + DonQuixote_StageTwoOffset,
                 DonQuixote_StageTwoSeconds)
             .SetTrans(Tween.TransitionType.Cubic)
@@ -133,18 +144,18 @@ internal static class DonQuixoteDeathSlide
         DonQuixote_Rest.DonQuixote_Tween = DonQuixote_Tween;
 
         DonQuixoteModEntry.DonQuixote_Logger?.Info(
-            "[DonQuixote] death slide: x " + DonQuixote_StartX.ToString("0")
+            "[DonQuixote] death slide: global x " + DonQuixote_StartX.ToString("0")
             + " -> " + (DonQuixote_StartX + DonQuixote_StageOneOffset).ToString("0")
             + " -> " + (DonQuixote_StartX + DonQuixote_StageTwoOffset).ToString("0")
-            + (DonQuixote_restart ? " (after reparent)" : string.Empty),
+            + (DonQuixote_reset ? string.Empty : " (resumed)"),
             0);
     }
 
     /// <summary>
-    /// 结算画面会把玩家（已经死掉）的 Visuals 重新挂到自己的容器下并改局部坐标，
-    /// 那时候在战斗房间里起的位移就作废了，这里按新坐标重起一段。
+    /// 结算画面重挂完角色之后调用：只把人提到背景/黑幕之上并保证不透明，
+    /// 不重播位移（全局坐标的 Tween 重挂后本来就会继续跑）。
     /// </summary>
-    public static void DonQuixote_RestartSlideOnGameOver()
+    public static void DonQuixote_RaiseGameOverLayer()
     {
         NCombatRoom? DonQuixote_Room = NCombatRoom.Instance;
         if (DonQuixote_Room == null)
@@ -164,7 +175,27 @@ internal static class DonQuixoteDeathSlide
                 continue;
             }
 
-            DonQuixote_PlaySlide(DonQuixote_Node, true);
+            NCreatureVisuals DonQuixote_Visuals = DonQuixote_Node.Visuals;
+            if (DonQuixote_Visuals == null || !GodotObject.IsInstanceValid(DonQuixote_Visuals))
+            {
+                continue;
+            }
+
+            // 巴里战有一整张天幕背景，普通战斗没有；不抬层的话甩出这段会被背景／渐黑遮掉。
+            DonQuixote_Visuals.ZIndex = DonQuixote_GameOverZIndex;
+
+            // AnimateIn 的某些分支会把 _creatureContainer 子节点的 alpha 抹成 0。
+            Color DonQuixote_Color = DonQuixote_Visuals.Modulate;
+            if (DonQuixote_Color.A < 1f)
+            {
+                DonQuixote_Color.A = 1f;
+                DonQuixote_Visuals.Modulate = DonQuixote_Color;
+            }
+
+            DonQuixoteModEntry.DonQuixote_Logger?.Info(
+                "[DonQuixote] death slide: raised over game over layer, global x "
+                + DonQuixote_Visuals.GlobalPosition.X.ToString("0"),
+                0);
         }
     }
 
@@ -183,7 +214,8 @@ internal static class DonQuixoteDeathSlide
             return;
         }
 
-        DonQuixote_Visuals.Position = new Vector2(DonQuixote_Rest.DonQuixote_X, DonQuixote_Visuals.Position.Y);
+        Vector2 DonQuixote_Position = DonQuixote_Visuals.GlobalPosition;
+        DonQuixote_Visuals.GlobalPosition = new Vector2(DonQuixote_Rest.DonQuixote_GlobalX, DonQuixote_Position.Y);
     }
 }
 
@@ -210,7 +242,7 @@ internal static class DonQuixoteDeathSlidePatch
             return;
         }
 
-        DonQuixoteDeathSlide.DonQuixote_PlaySlide(__instance);
+        DonQuixoteDeathSlide.DonQuixote_PlaySlide(__instance, true);
 
         // 原版返回 spine 当前动画的剩余时长；这里抬到整段死亡演示的长度，别让流程提前跳到结算。
         __result = Math.Max(__result, DonQuixoteDeathSlide.DonQuixote_TotalSeconds);
@@ -240,17 +272,15 @@ internal static class DonQuixoteDeathSlideRevivePatch
 }
 
 /// <summary>
-/// 结算画面出场时会把战场上所有 NCreature 的 Visuals 挂到它自己的容器里（局部坐标随之改变），
-/// 所以必须等这次重挂之后再按新坐标起一段位移；否则之前那一段会被重挂打断，看起来就是「直接消失」。
-///
-/// 注意钩的是 <c>AfterOverlayOpened</c> 而不是 <c>_Ready</c>：真正调用
-/// <c>MoveCreaturesToDifferentLayerAndDisableUi()</c>（重挂）的是前者，_Ready 里那会儿还没重挂。
+/// 结算画面出场时会把战场上所有 NCreature 的 Visuals 挂到它自己的容器里。
+/// 位移是全局坐标的 Tween，重挂本身不会打断；这里只需要在重挂之后把人物提到背景之上，
+/// 所以钩 <c>AfterOverlayOpened</c>（真正调用 MoveCreaturesToDifferentLayerAndDisableUi 的地方）。
 /// </summary>
 [HarmonyPatch(typeof(NGameOverScreen), nameof(NGameOverScreen.AfterOverlayOpened))]
 internal static class DonQuixoteDeathSlideGameOverPatch
 {
     private static void Postfix()
     {
-        DonQuixoteDeathSlide.DonQuixote_RestartSlideOnGameOver();
+        DonQuixoteDeathSlide.DonQuixote_RaiseGameOverLayer();
     }
 }
