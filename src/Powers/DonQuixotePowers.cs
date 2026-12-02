@@ -201,7 +201,8 @@ public sealed class DonQuixotePowerWavering : ModPowerTemplate
     // 联机安全：会改层数的回合开始效果必须走 AfterSideTurnStart 系列。
     //
     // 这里用 Late（同一钩子的第二趟）：幸福笑容 / 噩梦的拉曼却领是在 AfterSideTurnStart 里补摇曳，
-    // 放 Late 才能保证「舞台先把层数加上去 → 摇曳再减半并按剩余层数给盾」。
+    // 放 Late 才能保证「舞台先把层数加上去 → 摇曳再按（可能不变的）层数给盾」。
+    // 舞台持续期间 DonQuixote_KeepsWavering 为真，摇曳整段不减，护盾按全层数发放。
     public override async Task AfterSideTurnStartLate(
         CombatSide side,
         IReadOnlyList<Creature> participants,
