@@ -234,9 +234,6 @@ public sealed class DonQuixoteFeastMoment : DonQuixoteBloodFeastCard
 
     protected override async Task OnPlay(PlayerChoiceContext DonQuixote_choiceContext, CardPlay DonQuixote_cardPlay)
     {
-        // 演出：血宴时刻的 16 帧血光（feast_moment），在结算前先播。
-        DonQuixoteFeastPose.DonQuixote_Play(Owner.Creature);
-
         await PowerCmd.Apply<DonQuixotePowerBloodImpulse>(
             DonQuixote_choiceContext, Owner.Creature, DonQuixote_Var("Impulse"), Owner.Creature, this, false);
 
