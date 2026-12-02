@@ -148,6 +148,16 @@ internal static class DonQuixoteAnimationTriggerPatch
             return false;
         }
 
+        // 结局对建筑师的那一击：不播通用 Attack，改播举长枪的姿势。
+        if (trigger == "Attack"
+            && DonQuixoteDeathSlide.DonQuixote_IsDonQuixotePlayer(__instance)
+            && DonQuixoteArchitectAttack.DonQuixote_IsArchitectScene(DonQuixote_Creature))
+        {
+            DonQuixoteModEntry.DonQuixote_Logger?.Info("[DonQuixote] architect attack anim -> lance pose", 0);
+            DonQuixoteLancePose.DonQuixote_Play(DonQuixote_Creature);
+            return false;
+        }
+
         if (trigger == "Hit" && DonQuixoteCombatPose.DonQuixote_IsGuarding(DonQuixote_Creature))
         {
             return false;
