@@ -198,8 +198,11 @@ public sealed class DonQuixotePowerWavering : ModPowerTemplate
         await DonQuixoteWaveringDefense.DonQuixote_GrantBlock(Owner, DonQuixote_block);
     }
 
-    // 联机安全：会改层数的回合开始效果必须走 AfterSideTurnStart。
-    public override async Task AfterSideTurnStart(
+    // 联机安全：会改层数的回合开始效果必须走 AfterSideTurnStart 系列。
+    //
+    // 这里用 Late（同一钩子的第二趟）：幸福笑容 / 噩梦的拉曼却领是在 AfterSideTurnStart 里补摇曳，
+    // 放 Late 才能保证「舞台先把层数加上去 → 摇曳再减半并按剩余层数给盾」。
+    public override async Task AfterSideTurnStartLate(
         CombatSide side,
         IReadOnlyList<Creature> participants,
         ICombatState combatState)
@@ -214,14 +217,13 @@ public sealed class DonQuixotePowerWavering : ModPowerTemplate
             return;
         }
 
-        // 「视为特殊防御」：我方回合开始时按当前层数给护盾（此时护盾已被清空过，给完能吃到敌方回合）。
-        await DonQuixoteWaveringDefense.DonQuixote_GrantTurnStartBlock(Owner);
-
         int DonQuixote_before = Amount;
         if (DonQuixote_before <= 0)
         {
             return;
         }
+
+        bool DonQuixote_halve = true;
 
         // 「加强防御」：摇曳持续多 1 回合后减半。
         if (DonQuixoteBloodMagic.DonQuixote_AmountOf<DonQuixotePowerReinforcedDefense>(Owner) > 0)
@@ -229,31 +231,37 @@ public sealed class DonQuixotePowerWavering : ModPowerTemplate
             int DonQuixote_round = combatState?.RoundNumber ?? 0;
             if (DonQuixote_round % 2 == 0)
             {
-                return;
+                DonQuixote_halve = false;
             }
         }
 
         // 「幸福笑容如鲜花般绽放之地 / 噩梦的拉曼却领」持续期间：摇曳不会在回合开始时消失。
         if (DonQuixoteStageRules.DonQuixote_KeepsWavering(Owner))
         {
-            return;
+            DonQuixote_halve = false;
         }
 
-        // 向上取整的是保留的那一半：7 层保留 4 层（失去 3），5 层保留 3 层（失去 2）。
-        int DonQuixote_kept = DonQuixoteBloodMagic.DonQuixote_CeilHalf(DonQuixote_before);
-        if (DonQuixote_kept >= DonQuixote_before)
+        if (DonQuixote_halve)
         {
-            DonQuixote_kept = 0;
+            // 向上取整的是保留的那一半：7 层保留 4 层（失去 3），5 层保留 3 层（失去 2）。
+            int DonQuixote_kept = DonQuixoteBloodMagic.DonQuixote_CeilHalf(DonQuixote_before);
+            if (DonQuixote_kept >= DonQuixote_before)
+            {
+                DonQuixote_kept = 0;
+            }
+
+            int DonQuixote_loss = DonQuixote_before - DonQuixote_kept;
+            await PowerCmd.ModifyAmount(new ThrowingPlayerChoiceContext(), this, -DonQuixote_loss, Owner, null, false);
+
+            DonQuixoteModEntry.DonQuixote_Logger?.Info(
+                "[DonQuixote] wavering turn start layers " + DonQuixote_before
+                + " -> kept " + DonQuixote_kept
+                + " -> lost " + DonQuixote_loss,
+                0);
         }
 
-        int DonQuixote_loss = DonQuixote_before - DonQuixote_kept;
-        await PowerCmd.ModifyAmount(new ThrowingPlayerChoiceContext(), this, -DonQuixote_loss, Owner, null, false);
-
-        DonQuixoteModEntry.DonQuixote_Logger?.Info(
-            "[DonQuixote] wavering turn start layers " + DonQuixote_before
-            + " -> kept " + DonQuixote_kept
-            + " -> lost " + DonQuixote_loss,
-            0);
+        // 「视为特殊防御」：减半之后再按剩余层数给护盾（此时护盾已被清空，给完能吃到敌方回合）。
+        await DonQuixoteWaveringDefense.DonQuixote_GrantTurnStartBlock(Owner);
     }
 }
 

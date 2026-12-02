@@ -621,13 +621,17 @@ internal static class DonQuixoteBloodMagic
             return;
         }
 
-        await PowerCmd.Apply<DonQuixotePowerWavering>(
-            DonQuixote_ctx, DonQuixote_donQuixote, DonQuixote_amount, DonQuixote_donQuixote, DonQuixote_source, false);
+        // 「视为特殊防御」：敏捷与防御类附魔直接抬高「施加的层数」，而不是结算时再改护盾值。
+        int DonQuixote_applied = DonQuixoteWaveringDefense.DonQuixote_AmountToApply(
+            DonQuixote_donQuixote, DonQuixote_amount, DonQuixote_source);
 
-        // 「视为特殊防御」：获得时立刻给等量护盾（吃敏捷与防御附魔）。
+        await PowerCmd.Apply<DonQuixotePowerWavering>(
+            DonQuixote_ctx, DonQuixote_donQuixote, DonQuixote_applied, DonQuixote_donQuixote, DonQuixote_source, false);
+
+        // 「视为特殊防御」：获得时立刻给等量护盾（护盾按层数裸值结算）。
         if (DonQuixoteSettingsPage.DonQuixote_WaveringAsDefense)
         {
-            await DonQuixoteWaveringDefense.DonQuixote_GrantBlock(DonQuixote_donQuixote, DonQuixote_amount);
+            await DonQuixoteWaveringDefense.DonQuixote_GrantBlock(DonQuixote_donQuixote, DonQuixote_applied);
         }
 
         if (DonQuixote_Find<DonQuixotePowerResponsibility>(DonQuixote_donQuixote) == null)
@@ -639,10 +643,13 @@ internal static class DonQuixoteBloodMagic
         List<Creature> DonQuixote_followers = DonQuixote_Followers(DonQuixote_donQuixote);
         for (int DonQuixote_i = 0; DonQuixote_i < DonQuixote_followers.Count; DonQuixote_i++)
         {
+            int DonQuixote_followerApplied = DonQuixoteWaveringDefense.DonQuixote_AmountToApply(
+                DonQuixote_followers[DonQuixote_i], DonQuixote_share, DonQuixote_source);
+
             await PowerCmd.Apply<DonQuixotePowerWavering>(
                 DonQuixote_ctx,
                 DonQuixote_followers[DonQuixote_i],
-                DonQuixote_share,
+                DonQuixote_followerApplied,
                 DonQuixote_donQuixote,
                 DonQuixote_source,
                 false);
@@ -650,7 +657,7 @@ internal static class DonQuixoteBloodMagic
             if (DonQuixoteSettingsPage.DonQuixote_WaveringAsDefense)
             {
                 await DonQuixoteWaveringDefense.DonQuixote_GrantBlock(
-                    DonQuixote_followers[DonQuixote_i], DonQuixote_share);
+                    DonQuixote_followers[DonQuixote_i], DonQuixote_followerApplied);
             }
         }
 

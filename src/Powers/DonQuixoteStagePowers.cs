@@ -323,16 +323,19 @@ public sealed class DonQuixotePowerHappySmileLand : ModPowerTemplate
                 null,
                 false);
 
+            // 「视为特殊防御」：敏捷同样抬高这里施加的层数（护盾由摇曳自己在 AfterSideTurnStartLate 结算）。
+            int DonQuixote_wavering = DonQuixoteWaveringDefense.DonQuixote_AmountToApply(
+                DonQuixote_ally,
+                DonQuixoteStageRules.DonQuixote_WaveringPerTurn,
+                null);
+
             await PowerCmd.Apply<DonQuixotePowerWavering>(
                 DonQuixote_ctx,
                 DonQuixote_ally,
-                DonQuixoteStageRules.DonQuixote_WaveringPerTurn,
+                DonQuixote_wavering,
                 Owner,
                 null,
                 false);
-
-            // 「视为特殊防御」：回合开始补的摇曳也要给盾；和摇曳自身的回合开始结算同一回合只给一次。
-            await DonQuixoteWaveringDefense.DonQuixote_GrantTurnStartBlock(DonQuixote_ally);
 
             await DonQuixoteStageRules.DonQuixote_ClearDebuffs(DonQuixote_ctx, DonQuixote_ally);
         }
