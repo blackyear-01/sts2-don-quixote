@@ -136,6 +136,18 @@ internal static class DonQuixoteAnimationTriggerPatch
             return true;
         }
 
+        // 老堂的死亡表现：不播 Dead，改播受击动作（随后由 DonQuixoteDeathSlide 向左平移出画面）。
+        if (trigger == "Dead"
+            && DonQuixoteDeathSlide.DonQuixote_StartingDeathAnim
+            && DonQuixoteDeathSlide.DonQuixote_IsDonQuixotePlayer(__instance))
+        {
+            DonQuixoteModEntry.DonQuixote_Logger?.Info("[DonQuixote] death anim: 'Dead' -> 'Hit'", 0);
+            // 防住动作的 0.65 秒保护窗口会拦掉紧接着的 Hit，死亡时先清掉。
+            DonQuixoteCombatPose.DonQuixote_ClearGuard(DonQuixote_Creature);
+            __instance.SetAnimationTrigger("Hit");
+            return false;
+        }
+
         if (trigger == "Hit" && DonQuixoteCombatPose.DonQuixote_IsGuarding(DonQuixote_Creature))
         {
             return false;
