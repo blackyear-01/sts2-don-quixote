@@ -46,7 +46,7 @@
   "DON_QUIXOTE_POWER_SHATTERED_HARD_BLOOD.title": "Shattered Hardblood",
   "DON_QUIXOTE_POWER_SHATTERED_HARD_BLOOD.description": "This turn, whenever you draw a card, apply 1 [red]Bleed[/red] to all enemies.",
   "DON_QUIXOTE_POWER_BLOOD_RECAST.title": "Blood Recast",
-  "DON_QUIXOTE_POWER_BLOOD_RECAST.description": "Whenever you spend 30 [red]Bloodfeast[/red], gain 3 [gold]Hardblood[/gold].",
+  "DON_QUIXOTE_POWER_BLOOD_RECAST.description": "Whenever you spend 6 [gold]Hardblood[/gold], [gold]Bloodforge[/gold] 1. If upgraded, also [gold]Amplify[/gold] 1 each time.",
   "DON_QUIXOTE_POWER_DREADFUL_DISEASE.title": "Inescapable Dreadful Disease",
   "DON_QUIXOTE_POWER_DREADFUL_DISEASE.description": "At the start of your turn, apply {Amount} [red]Bleed[/red] layers to all enemies.",
   "DON_QUIXOTE_POWER_KNIGHT_PROTECTION.title": "Knightly Protection",

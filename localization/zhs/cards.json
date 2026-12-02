@@ -113,7 +113,7 @@
   "DON_QUIXOTE_CARD_DON_QUIXOTE_BLOOD_SWEEP.title": "用鲜血荡涤前路",
   "DON_QUIXOTE_CARD_DON_QUIXOTE_BLOOD_SWEEP.description": "[gold]血铸[/gold] {Forge:diff()}。\n[gold]技巧[/gold] {Technique:diff()}。\n[gold]增幅[/gold] {Amplify:diff()}。\n「饱食鲜血的长枪」现在会对所有敌人造成伤害。",
   "DON_QUIXOTE_CARD_DON_QUIXOTE_BLOOD_RECAST.title": "鲜血重铸",
-  "DON_QUIXOTE_CARD_DON_QUIXOTE_BLOOD_RECAST.description": "每消耗6点[gold]硬血[/gold]，[gold]血铸[/gold]1{IfUpgraded:show(，[gold]增幅[/gold]1|次)}。",
+  "DON_QUIXOTE_CARD_DON_QUIXOTE_BLOOD_RECAST.description": "每消耗6点[gold]硬血[/gold]，[gold]血铸[/gold]1{IfUpgraded:show:，[gold]增幅[/gold]1|次}。",
   "DON_QUIXOTE_CARD_DON_QUIXOTE_DREADFUL_DISEASE.title": "无法摆脱的可怖的疾病",
   "DON_QUIXOTE_CARD_DON_QUIXOTE_DREADFUL_DISEASE.description": "回合开始时，给予所有敌人{Layers:diff()}层[red]流血[/red]。",
   "DON_QUIXOTE_CARD_DON_QUIXOTE_HARD_BLOOD_PIERCE.title": "堂吉诃德派硬血11式-贯穿",

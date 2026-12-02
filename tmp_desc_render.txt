@@ -1,0 +1,666 @@
+舍弃身后之物踏上冒险 [DonQuixoteAbandonAll]
+  desc : 消耗所有手牌。 / 每消耗1张牌，抽1张牌并获得{Wavering:diff()}层[gold]摇曳【血魔】[/gold]。
+  plain: 消耗所有手牌。
+每消耗1张牌，抽1张牌并获得2层摇曳【血魔】。
+  up   : 消耗所有手牌。
+每消耗1张牌，抽1张牌并获得4层摇曳【血魔】。
+冒险结束了…… [DonQuixoteAdventureOver]
+  desc : 消耗至多{MaxFeast:diff()}点[red]血宴[/red]，每消耗1点使本卡基础伤害+0.5%。 / 获得剩余[red]血宴[/red]1/2的[gold]摇曳【血魔】[/gold]。 / 造成{Damage:diff()}点伤害{Hits:diff()}次。 / 按造成伤害量的10%获得[gold]硬血[/gold]。 / 将[gold]牌组[/gold]中所有状态牌和诅咒牌变化为「手足们在呼唤我」。
+  plain: 消耗至多200点血宴，每消耗1点使本卡基础伤害+0.5%。
+获得剩余血宴1/2的摇曳【血魔】。
+造成26点伤害1次。
+按造成伤害量的10%获得硬血。
+将牌组中所有状态牌和诅咒牌变化为「手足们在呼唤我」。
+  up   : 消耗至多200点血宴，每消耗1点使本卡基础伤害+0.5%。
+获得剩余血宴1/2的摇曳【血魔】。
+造成26点伤害2次。
+按造成伤害量的10%获得硬血。
+将牌组中所有状态牌和诅咒牌变化为「手足们在呼唤我」。
+冒险的见闻 [DonQuixoteAdventureSight]
+  desc : [gold]堕落[/gold] {Corruption:diff()}。 / 造成{Damage:diff()}点伤害。 / 施加{Vulnerable:diff()}层[gold]易损[/gold]。 / [red]血宴[/red] {BloodFeast:diff()}：[gold]增幅[/gold] {Amplify:diff()}。 / 若造成的伤害大于{DamageAt:diff()}点，获得{FeastGain:diff()}层[red]血宴[/red]。
+  plain: 堕落 40。
+造成8点伤害。
+施加2层易损。
+血宴 10：增幅 2。
+若造成的伤害大于15点，获得20层血宴。
+  up   : 堕落 40。
+造成11点伤害。
+施加2层易损。
+血宴 10：增幅 5。
+若造成的伤害大于15点，获得30层血宴。
+所有凝固的血 [DonQuixoteAllClottedBlood]
+  desc : 自身受到的[red]流血[/red]伤害降低{Reduction:diff()}%。
+  plain: 自身受到的流血伤害降低50%。
+  up   : 自身受到的流血伤害降低75%。
+所做皆为徒劳 [DonQuixoteAllInVain]
+  desc : 造成{Damage:diff()}点伤害。
+  plain: 造成13点伤害。
+  up   : 造成20点伤害。
+被刺穿吧 [DonQuixoteBePierced]
+  desc : 获得{Impulse:diff()}层[gold]复还的血之冲动[/gold]。 / 造成目标最大生命值{Percent:diff()}%的伤害。{IfUpgraded:show: / [red]血宴[/red] {BloodFeast:diff()}：再造成目标最大生命值{Percent:diff()}%的伤害。}
+  plain: 获得1层复还的血之冲动。
+造成目标最大生命值20%的伤害。
+  up   : 获得2层复还的血之冲动。
+造成目标最大生命值20%的伤害。
+被贯穿吧 [DonQuixoteBeRunThrough]
+  desc : 造成{Damage:diff()}点伤害。{IfUpgraded:show: / 施加{Clot:diff()}层[gold]正在凝固的血[/gold]。} / [red]血宴[/red] {BloodFeast:diff()}：施加{Clot:diff()}层[gold]正在凝固的血[/gold]。
+  plain: 造成5点伤害。
+血宴 35：施加1层正在凝固的血。
+  up   : 造成5点伤害。
+血宴 35：施加1层正在凝固的血。
+来自亲族的背叛 [DonQuixoteBetrayalOfKin]
+  desc : 获得{HardBlood:diff()}层[gold]硬血[/gold]。 / 对自身施加{BleedStrength:diff()}级[red]流血[/red]。 / [red]血宴[/red] {BloodFeast:diff()}：获得{Impulse:diff()}层[gold]复还的血之冲动[/gold]。
+  plain: 获得5层硬血。
+对自身施加10级流血。
+血宴 10：获得5层复还的血之冲动。
+  up   : 获得5层硬血。
+对自身施加6级流血。
+血宴 5：获得5层复还的血之冲动。
+鲜血吸收 [DonQuixoteBloodAbsorb]
+  desc : 消除{Remove:diff()}个随机[gold]负面状态[/gold]。 / 回复{Heal:diff()}点生命。
+  plain: 消除1个随机负面状态。
+回复6点生命。
+  up   : 消除2个随机负面状态。
+回复10点生命。
+鲜血逆流 [DonQuixoteBloodBackflow]
+  desc : 抽1张牌。 / [red]血宴[/red] {BloodFeast:diff()}：从弃牌堆选择{Cards:diff()}张加入手牌。
+  plain: 抽1张牌。
+血宴 5：从弃牌堆选择1张加入手牌。
+  up   : 抽1张牌。
+血宴 5：从弃牌堆选择2张加入手牌。
+血腥旋转木马 [DonQuixoteBloodCarousel]
+  desc : 给予1层[red]流血[/red]3次。 / 给予2级[red]流血[/red]3次。
+  plain: 给予1层流血3次。
+给予2级流血3次。
+  up   : 给予1层流血3次。
+给予2级流血3次。
+血喜 [DonQuixoteBloodCheer]
+  desc : 造成{Damage:diff()}点伤害，目标每有1级[red]流血[/red]便+1点伤害。 / [red]血宴[/red] {BloodFeast:diff()}：获得{HardBlood:diff()}层[gold]硬血[/gold]。
+  plain: 造成10点伤害，目标每有1级流血便+1点伤害。
+血宴 5：获得3层硬血。
+  up   : 造成10点伤害，目标每有1级流血便+1点伤害。
+血宴 5：获得8层硬血。
+血之欲望 [DonQuixoteBloodDesire]
+  desc : 造成{Damage:diff()}点伤害。 / 给予1层[red]流血[/red]{BleedTimes:diff()}次。 / [red]血宴[/red] {BloodFeast:diff()}：获得{Impulse:diff()}层[gold]复还的血之冲动[/gold]。
+  plain: 造成13点伤害。
+给予1层流血4次。
+血宴 10：获得2层复还的血之冲动。
+  up   : 造成20点伤害。
+给予1层流血5次。
+血宴 5：获得4层复还的血之冲动。
+饱食鲜血的长枪 [DonQuixoteBloodFeastLance]
+  desc : 打出后返回手牌。 / 造成{Damage:diff()}点伤害{Hits:diff()}次。 / 施加{Bleed:diff()}级[red]流血[/red]。 / [red]血宴[/red] {BloodFeast:diff()}：触发{Triggers:diff()}次[red]流血[/red]效果。
+  plain: 打出后返回手牌。
+造成6点伤害1次。
+施加1级流血。
+血宴 1：触发1次流血效果。
+  up   : 打出后返回手牌。
+造成6点伤害1次。
+施加1级流血。
+血宴 1：触发1次流血效果。
+抑制的血之渴望 [DonQuixoteBloodHunger]
+  desc : 造成{Damage:diff()}点伤害。 / 施加{BleedStrength:diff()}级[red]流血[/red]。
+  plain: 造成11点伤害。
+施加5级流血。
+  up   : 造成15点伤害。
+施加14级流血。
+血之欢喜 [DonQuixoteBloodJoy]
+  desc : 对全体敌人施加{BleedStrength:diff()}级[red]流血[/red]。 / 触发对方{Triggers:diff()}次[red]流血[/red]效果。
+  plain: 对全体敌人施加10级流血。
+触发对方2次流血效果。
+  up   : 对全体敌人施加10级流血。
+触发对方2次流血效果。
+鲜血重铸 [DonQuixoteBloodRecast]
+  desc : 每消耗6点[gold]硬血[/gold]，[gold]血铸[/gold]1{IfUpgraded:show(，[gold]增幅[/gold]1|次)}。
+  plain: 每消耗6点硬血，血铸1次。
+  up   : 每消耗6点硬血，血铸1，增幅1。
+血液扩散 [DonQuixoteBloodSpread]
+  desc : 对全体敌人造成{Damage:diff()}点伤害，并恢复等量生命。 / 施加{BleedStrength:diff()}级[red]流血[/red]与{BleedLayers:diff()}层[red]流血[/red]，各{Times:diff()}次。
+  plain: 对全体敌人造成21点伤害，并恢复等量生命。
+施加5级流血与5层流血，各1次。
+  up   : 对全体敌人造成21点伤害，并恢复等量生命。
+施加1级流血与1层流血，各6次。
+用鲜血荡涤前路 [DonQuixoteBloodSweep]
+  desc : [gold]血铸[/gold] {Forge:diff()}。 / [gold]技巧[/gold] {Technique:diff()}。 / [gold]增幅[/gold] {Amplify:diff()}。 / 「饱食鲜血的长枪」现在会对所有敌人造成伤害。
+  plain: 血铸 1。
+技巧 3。
+增幅 1。
+「饱食鲜血的长枪」现在会对所有敌人造成伤害。
+  up   : 血铸 3。
+技巧 3。
+增幅 2。
+「饱食鲜血的长枪」现在会对所有敌人造成伤害。
+血魔之力 [DonQuixoteBloodfiendMight]
+  desc : 每次攻击恢复{Heal:diff()}点生命。 / 每回合开始时获得{Strength:diff()}点[gold]临时强壮[/gold]。
+  plain: 每次攻击恢复2点生命。
+每回合开始时获得2点临时强壮。
+  up   : 每次攻击恢复2点生命。
+每回合开始时获得2点临时强壮。
+灼烧的饥渴 [DonQuixoteBurningHunger]
+  desc : [red]血宴[/red] {BloodFeast:diff()}：获得{Impulse:diff()}层[gold]复还的血之冲动[/gold]。 / 造成{Damage:diff()}点伤害，施加{BleedStrength:diff()}级[red]流血[/red]{Times:diff()}次。{IfUpgraded:show: / 并施加{BleedLayers:diff()}层[red]流血[/red]。}
+  plain: 血宴 3：获得4层复还的血之冲动。
+造成24点伤害，施加7级流血2次。
+  up   : 血宴 3：获得6层复还的血之冲动。
+造成34点伤害，施加10级流血4次。
+手足们在呼唤我 [DonQuixoteCallOfKin]
+  desc : 回合结束后自动打出。 / 损失{HpLoss:diff()}点生命。 / 全场友方单位获得{Feast:diff()}层[red]血宴[/red]。
+  plain: 回合结束后自动打出。
+损失5点生命。
+全场友方单位获得10层血宴。
+  up   : 回合结束后自动打出。
+损失5点生命。
+全场友方单位获得10层血宴。
+披上鲜血，听从血液的驱使 [DonQuixoteCladInBlood]
+  desc : 获得{BloodArmor:diff()}层[gold]血铠[/gold]。 / 抽{Cards:diff()}张卡。{IfUpgraded:show: / 获得{Energy:diff()}点[img]res://DonQuixote/images/ui/energy_text_icon.png[/img]。}
+  plain: 获得10层血铠。
+抽3张卡。
+  up   : 获得15层血铠。
+抽3张卡。
+凝血为铠 [DonQuixoteClotIntoArmor]
+  desc : 对自身施加{Bleed:diff()}级[red]流血[/red]。 / 获得{Plating:diff()}层[gold]覆甲[/gold]。 / [red]血宴[/red] {BloodFeast:diff()}：获得{BloodArmor:diff()}层[gold]血铠[/gold]。
+  plain: 对自身施加1级流血。
+获得3层覆甲。
+血宴 5：获得5层血铠。
+  up   : 对自身施加2级流血。
+获得6层覆甲。
+血宴 2：获得8层血铠。
+凝聚鲜血 [DonQuixoteCondenseBlood]
+  desc : 对自身施加{Bleed:diff()}级[red]流血[/red]。 / [gold]血铸[/gold] {Forge:diff()}。
+  plain: 对自身施加8级流血。
+血铸 2。
+  up   : 对自身施加8级流血。
+血铸 4。
+猩红之爪 [DonQuixoteCrimsonClaw]
+  desc : [gold]硬血[/gold] {HardBlood:diff()}。 / 造成{Damage:diff()}点伤害{Hits:diff()}次。 / 回复总伤害量的生命。
+  plain: 硬血 3。
+造成3点伤害3次。
+回复总伤害量的生命。
+  up   : 硬血 3。
+造成3点伤害4次。
+回复总伤害量的生命。
+摧垮 [DonQuixoteCrush]
+  desc : 对随机敌人造成{Damage:diff()}点伤害。 / [red]血宴[/red] {BloodFeast:diff()}：获得{HardBlood:diff()}层[gold]硬血[/gold]。
+  plain: 对随机敌人造成7点伤害。
+血宴 5：获得4层硬血。
+  up   : 对随机敌人造成7点伤害。
+血宴 5：获得7层硬血。
+无法摆脱的可怖的疾病 [DonQuixoteDreadfulDisease]
+  desc : 回合开始时，给予所有敌人{Layers:diff()}层[red]流血[/red]。
+  plain: 回合开始时，给予所有敌人2层流血。
+  up   : 回合开始时，给予所有敌人3层流血。
+决斗宣告 [DonQuixoteDuelDeclaration]
+  desc : [gold]堕落[/gold] {Corruption:diff()}。 / 给予目标1层[gold]决斗对象[/gold]。 / 本回合获得{Strength:diff()}层[gold]临时强壮[/gold]。
+  plain: 堕落 80。
+给予目标1层决斗对象。
+本回合获得5层临时强壮。
+  up   : 堕落 80。
+给予目标1层决斗对象。
+本回合获得10层临时强壮。
+让我们以枪决斗吧 [DonQuixoteDuelWithLance]
+  desc : [gold]血铸[/gold] {Forge:diff()}。 / 施加{Duel:diff()}层[gold]决斗对象[/gold]。
+  plain: 血铸 4。
+施加1层决斗对象。
+  up   : 血铸 4。
+施加1层决斗对象。
+空虚而安逸之梦 [DonQuixoteEmptyComfortDream]
+  desc : [gold]堕落[/gold] {Corruption:diff()}。 / 获得{Feast:diff()}点[red]血宴[/red]。 / 自身每有{FeastPerWavering:diff()}点[red]血宴[/red]，获得1层[gold]摇曳【血魔】[/gold]。
+  plain: 堕落 80。
+获得30点血宴。
+自身每有5点血宴，获得1层摇曳【血魔】。
+  up   : 堕落 80。
+获得30点血宴。
+自身每有3点血宴，获得1层摇曳【血魔】。
+结束这场愚蠢的战斗 [DonQuixoteEndFoolishFight]
+  desc : 施加{Vulnerable:diff()}层[gold]易损[/gold]。 / [gold]技巧[/gold] {Technique:diff()}。 / [gold]增幅[/gold] {Amplify:diff()}。{IfUpgraded:show: / 下回合开始时获得1点[img]res://DonQuixote/images/ui/energy_text_icon.png[/img]。}
+  plain: 施加2层易损。
+技巧 2。
+增幅 1。
+  up   : 施加2层易损。
+技巧 2。
+增幅 1。
+无止尽的饥饿 [DonQuixoteEndlessHunger]
+  desc : [gold]硬血[/gold] {HardBlood:diff()}。 / 消耗至多{MaxFeast:diff()}点[red]血宴[/red]，每{FeastPerHit:diff()}点多造成1次攻击。 / 造成{Damage:diff()}点伤害{Hits:diff()}次。 / 施加{BleedLayers:diff()}层[red]流血[/red]。
+  plain: 硬血 5。
+消耗至多300点血宴，每10点多造成1次攻击。
+造成10点伤害1次。
+施加3层流血。
+  up   : 硬血 5。
+消耗至多300点血宴，每5点多造成1次攻击。
+造成10点伤害1次。
+施加3层流血。
+能量灌注 [DonQuixoteEnergyInfusion]
+  desc : 全体友方获得{Strength:diff()}点[gold]力量[/gold]。 / [red]血宴[/red] {BloodFeast:diff()}：全体友方获得{BloodArmor:diff()}层[gold]血铠[/gold]。
+  plain: 全体友方获得3点力量。
+血宴 10：全体友方获得5层血铠。
+  up   : 全体友方获得5点力量。
+血宴 10：全体友方获得10层血铠。
+永恒饥渴 [DonQuixoteEternalThirst]
+  desc : 每回合开始时消耗{Feast:diff()}点[red]血宴[/red]，每{HealPer:diff()}点恢复1点生命。 / 触发全体敌方单位1次[red]流血[/red]并减少1层。
+  plain: 每回合开始时消耗30点血宴，每10点恢复1点生命。
+触发全体敌方单位1次流血并减少1层。
+  up   : 每回合开始时消耗30点血宴，每5点恢复1点生命。
+触发全体敌方单位1次流血并减少1层。
+过人的毅力 [DonQuixoteExtraordinaryGrit]
+  desc : {IfUpgraded:show:本回合每次受到的伤害最多{Cap:diff()}点。|本回合受到的伤害-{Reduction:diff()}%。} / 手中除诅咒与状态外的所有卡牌获得「[gold]不可摧毁卡牌[/gold]」附魔，本回合结束时回收。
+  plain: 
+手中除诅咒与状态外的所有卡牌获得「不可摧毁卡牌」附魔，本回合结束时回收。
+  up   : 
+手中除诅咒与状态外的所有卡牌获得「不可摧毁卡牌」附魔，本回合结束时回收。
+公平的决斗 [DonQuixoteFairDuel]
+  desc : [gold]堕落[/gold] {Corruption:diff()}。 / 复制敌方随机1个[gold]正面增益[/gold]。 / 施加{Duel:diff()}层[gold]决斗对象[/gold]。
+  plain: 堕落 80。
+复制敌方随机1个正面增益。
+施加1层决斗对象。
+  up   : 堕落 80。
+复制敌方随机1个正面增益。
+施加1层决斗对象。
+家族的责任 [DonQuixoteFamilyResponsibility]
+  desc : 获得1层[gold]责任感[/gold]。
+  plain: 获得1层责任感。
+  up   : 获得1层责任感。
+爹死亡 [DonQuixoteFatherDeath]
+  desc : 获得{Wavering:diff()}层[gold]摇曳【血魔】[/gold]。
+  plain: 获得16层摇曳【血魔】。
+  up   : 获得16层摇曳【血魔】。
+血宴时刻 [DonQuixoteFeastMoment]
+  desc : 获得{Impulse:diff()}层[gold]复还的血之冲动[/gold]。 / 获得{HardBlood:diff()}层[gold]硬血[/gold]。 / [red]血宴[/red] {BloodFeast:diff()}：恢复{Heal:diff()}点生命。
+  plain: 获得1层复还的血之冲动。
+获得2层硬血。
+血宴 10：恢复{Heal}点生命。
+  up   : 获得2层复还的血之冲动。
+获得5层硬血。
+血宴 10：恢复{Heal}点生命。
+眷属转化 [DonQuixoteFollowerConversion]
+  desc : 对一名队友施加1层[gold]眷属[/gold]。
+  plain: 对一名队友施加1层眷属。
+  up   : 对一名队友施加1层眷属。
+由血所铸就 [DonQuixoteForgedOfBlood]
+  desc : 获得{HardBlood:diff()}层[gold]硬血[/gold]。 / [red]血宴[/red] {BloodFeast:diff()}：额外获得{GateHardBlood:diff()}层[gold]硬血[/gold]。
+  plain: 获得1层硬血。
+血宴 10：额外获得4层硬血。
+  up   : 获得3层硬血。
+血宴 10：额外获得7层硬血。
+脆弱，脆弱不堪 [DonQuixoteFragileFragility]
+  desc : 施加{Weak:diff()}层[gold]虚弱[/gold]。 / 施加{BleedLayers:diff()}层[red]流血[/red]。
+  plain: 施加1层虚弱。
+施加2层流血。
+  up   : 施加2层虚弱。
+施加4层流血。
+令血凝固，缠绕于你我身周 [DonQuixoteFreezeBloodAroundUs]
+  desc : 全体友方获得{Bleed:diff()}级[red]流血[/red]与{BloodArmor:diff()}层[gold]血铠[/gold]。 / [red]血宴[/red] {BloodFeast:diff()}：自身额外获得{HardBlood:diff()}层[gold]硬血[/gold]。
+  plain: 全体友方获得3级流血与8层血铠。
+血宴 10：自身额外获得6层硬血。
+  up   : 全体友方获得5级流血与15层血铠。
+血宴 15：自身额外获得10层硬血。
+向着那巨人冲锋！ [DonQuixoteGiantCharge]
+  desc : [gold]堕落[/gold] {Corruption:diff()}。 / 获得{Vigor:diff()}点[gold]活力[/gold]。 / 失去{HpLoss:diff()}点生命。
+  plain: 堕落 40。
+获得10点活力。
+失去5点生命。
+  up   : 堕落 40。
+获得15点活力。
+失去5点生命。
+好点子形态 [DonQuixoteGoodIdeaForm]
+  desc : 每消耗{FeastCost:diff()}点[red]血宴[/red]，获得1点[img]res://DonQuixote/images/ui/energy_text_icon.png[/img]。
+  plain: 每消耗20点血宴，获得1点res://DonQuixote/images/ui/energy_text_icon.png。
+  up   : 每消耗15点血宴，获得1点res://DonQuixote/images/ui/energy_text_icon.png。
+援护反击 [DonQuixoteGuardRiposte]
+  desc : 获得1层[gold]援护防御[/gold]。
+  plain: 获得1层援护防御。
+  up   : 获得1层援护防御。
+援护反击 [DonQuixoteGuardRiposteStrike]
+  desc : 造成{Damage:diff()}点伤害。 / 施加{BleedStrength:diff()}级[red]流血[/red]。
+  plain: 造成6点伤害。
+施加2级流血。
+  up   : 造成9点伤害。
+施加2级流血。
+幸福笑容如鲜花般绽放之地 [DonQuixoteHappySmileLand]
+  desc : [gold]堕落[/gold] {Corruption:diff()}。 / 全体友方单位在接下来的{Turns:diff()}回合中，回合开始时获得{Thorns:diff()}层[gold]血编的荆棘[/gold]、{Wavering:diff()}层[gold]摇曳【血魔】[/gold]，并持续清除负面效果。 / 且效果持续期间[gold]摇曳【血魔】[/gold]不会在回合开始时消失。
+  plain: 堕落 {Corruption}。
+全体友方单位在接下来的{Turns}回合中，回合开始时获得{Thorns}层血编的荆棘、{Wavering}层摇曳【血魔】，并持续清除负面效果。
+且效果持续期间摇曳【血魔】不会在回合开始时消失。
+  up   : 堕落 {Corruption}。
+全体友方单位在接下来的{Turns}回合中，回合开始时获得{Thorns}层血编的荆棘、{Wavering}层摇曳【血魔】，并持续清除负面效果。
+且效果持续期间摇曳【血魔】不会在回合开始时消失。
+堂吉诃德派硬血14式斗篷 [DonQuixoteHardBloodCape14]
+  desc : 获得{Wavering:diff()}层[gold]摇曳【血魔】[/gold]。 / [red]血宴[/red] {BloodFeast:diff()}：额外获得{ExtraWavering:diff()}层[gold]摇曳【血魔】[/gold]。
+  plain: 获得8层摇曳【血魔】。
+血宴 5：额外获得10层摇曳【血魔】。
+  up   : 获得15层摇曳【血魔】。
+血宴 5：额外获得17层摇曳【血魔】。
+堂吉诃德派硬血2式-硬血 [DonQuixoteHardBloodForm2]
+  desc : 对自身施加{BleedLayers:diff()}层[red]流血[/red]与{BleedStrength:diff()}级[red]流血[/red]。 / 获得{HardBlood:diff()}层[gold]硬血[/gold]。
+  plain: 对自身施加2层流血与3级流血。
+获得5层硬血。
+  up   : 对自身施加2层流血与6级流血。
+获得15层硬血。
+堂吉诃德派硬血4式-剜除 [DonQuixoteHardBloodGouge]
+  desc : 造成{Damage:diff()}点伤害。 / 获得{Impulse:diff()}层[gold]复还的血之冲动[/gold]。 / 施加{BleedStrength:diff()}级[red]流血[/red]。{IfUpgraded:show: / 额外施加{BleedLayers:diff()}层[red]流血[/red]。}
+  plain: 造成13点伤害。
+获得2层复还的血之冲动。
+施加8级流血。
+  up   : 造成13点伤害。
+获得3层复还的血之冲动。
+施加8级流血。
+硬血防御 [DonQuixoteHardBloodGuard]
+  desc : 获得{Wavering:diff()}层[gold]摇曳【血魔】[/gold]。
+  plain: 获得5层摇曳【血魔】。
+  up   : 获得7层摇曳【血魔】。
+堂吉诃德派硬血奥义-球 [DonQuixoteHardBloodOrb]
+  desc : [gold]硬血[/gold] {HardBlood:diff()}。 / 每1层[gold]复还的血之冲动[/gold]使伤害+{ImpulseBonus:diff()}。 / [gold]堕落值[/gold]与「[red]消耗血宴总数[/red]」的增伤均会生效（后者翻{FeastMultiplier:diff()}倍）。 / 伤害不受[gold]难以杀灭[/gold]、[gold]滑溜[/gold]与[gold]无实体[/gold]影响。 / 施加{Vulnerable:diff()}层[gold]易损[/gold]。 / 对全体敌人造成{Damage:diff()}点伤害。 / 触发全体敌方单位身上全部[red]流血[/red]层数的效果。 / 去除所有敌方[red]流血[/red]效果。
+  plain: 硬血 10。
+每1层复还的血之冲动使伤害+1。
+堕落值与「消耗血宴总数」的增伤均会生效（后者翻2倍）。
+伤害不受难以杀灭、滑溜与无实体影响。
+施加2层易损。
+对全体敌人造成50点伤害。
+触发全体敌方单位身上全部流血层数的效果。
+去除所有敌方流血效果。
+  up   : 硬血 15。
+每1层复还的血之冲动使伤害+2。
+堕落值与「消耗血宴总数」的增伤均会生效（后者翻3倍）。
+伤害不受难以杀灭、滑溜与无实体影响。
+施加2层易损。
+对全体敌人造成55点伤害。
+触发全体敌方单位身上全部流血层数的效果。
+去除所有敌方流血效果。
+堂吉诃德派硬血11式-贯穿 [DonQuixoteHardBloodPierce]
+  desc : [gold]硬血[/gold] {HardBlood:diff()}。 / 对目标造成{Damage:diff()}点伤害{Hits:diff()}次。 / 施加{Bleed:diff()}层[red]流血[/red]。 / 触发目标等于其层数的[red]流血[/red]，然后把层数压到1层。
+  plain: 硬血 5。
+对目标造成6点伤害3次。
+施加4层流血。
+触发目标等于其层数的流血，然后把层数压到1层。
+  up   : 硬血 5。
+对目标造成9点伤害3次。
+施加6层流血。
+触发目标等于其层数的流血，然后把层数压到1层。
+堂吉诃德派硬血2式-桩 [DonQuixoteHardBloodPile]
+  desc : [gold]硬血[/gold] {HardBlood:diff()}。 / 造成{Damage:diff()}点伤害。 / 施加{Bleed:diff()}级[red]流血[/red]。{IfUpgraded:show: / 触发对方{Triggers:diff()}次[red]流血[/red]效果，并减少{Triggers:diff()}层[red]流血[/red]。}
+  plain: 硬血 5。
+造成14点伤害。
+施加4级流血。
+  up   : 硬血 5。
+造成14点伤害。
+施加4级流血。
+堂吉诃德派硬血3式-突袭 [DonQuixoteHardBloodRaid]
+  desc : 消耗至多{MaxFeast:diff()}点[red]血宴[/red]，每{FeastPerPoint:diff()}点获得1层[gold]硬血[/gold]。 / 造成{Damage:diff()}点伤害，获得等量[red]血宴[/red]。 / 施加{Bleed:diff()}层[red]流血[/red]。
+  plain: 消耗至多50点血宴，每10点获得1层硬血。
+造成14点伤害，获得等量血宴。
+施加3层流血。
+  up   : 消耗至多50点血宴，每5点获得1层硬血。
+造成14点伤害，获得等量血宴。
+施加3层流血。
+硬血斩击 [DonQuixoteHardBloodSlash]
+  desc : 造成{Damage:diff()}点伤害。 / 施加{BleedStrength:diff()}级[red]流血[/red]。
+  plain: 造成5点伤害。
+施加1级流血。
+  up   : 造成6点伤害。
+施加3级流血。
+硬血传授 [DonQuixoteHardBloodTeaching]
+  desc : 需消耗{HardBlood:diff()}点[gold]硬血[/gold]才能打出。 / 选择抽牌堆{Cards:diff()}张牌附魔「[gold]不可摧毁卡牌[/gold]」并加入手牌。
+  plain: 需消耗5点硬血才能打出。
+选择抽牌堆1张牌附魔「不可摧毁卡牌」并加入手牌。
+  up   : 需消耗5点硬血才能打出。
+选择抽牌堆2张牌附魔「不可摧毁卡牌」并加入手牌。
+堂吉诃德式硬血5式-追踪 [DonQuixoteHardBloodTrack]
+  desc : 消耗至多{MaxFeast:diff()}点[red]血宴[/red]，每{FeastPerPoint:diff()}点获得1层[gold]硬血[/gold]。 / 造成{Damage:diff()}点伤害。 / 施加{Bleed:diff()}级[red]流血[/red]。 / 若造成的伤害大于{EnergyAt:diff()}点，恢复1点能量。 / 若造成的伤害大于{DrawAt:diff()}点，抽1张牌。 / 若击杀目标，对另一名敌人重放1次。
+  plain: 消耗至多30点血宴，每5点获得1层硬血。
+造成15点伤害。
+施加8级流血。
+若造成的伤害大于25点，恢复1点能量。
+若造成的伤害大于35点，抽1张牌。
+若击杀目标，对另一名敌人重放1次。
+  up   : 消耗至多30点血宴，每5点获得1层硬血。
+造成15点伤害。
+施加8级流血。
+若造成的伤害大于20点，恢复1点能量。
+若造成的伤害大于30点，抽1张牌。
+若击杀目标，对另一名敌人重放1次。
+楔形硬血 [DonQuixoteHardBloodWedge]
+  desc : 施加{BleedStrength:diff()}级[red]流血[/red]与{BleedLayers:diff()}层[red]流血[/red]。{IfUpgraded:show: / 获得{Impulse:diff()}层[gold]复还的血之冲动[/gold]。}
+  plain: 施加2级流血与2层流血。
+  up   : 施加2级流血与2层流血。
+堂吉诃德派硬血10式-鞭 [DonQuixoteHardBloodWhip10]
+  desc : [gold]硬血[/gold] {HardBlood:diff()}。 / 对全体敌人造成{Damage:diff()}点伤害{Hits:diff()}次。 / 施加{BleedStrength:diff()}级[red]流血[/red]{BleedTimes:diff()}次。
+  plain: 硬血 2。
+对全体敌人造成5点伤害2次。
+施加3级流血2次。
+  up   : 硬血 5。
+对全体敌人造成5点伤害3次。
+施加3级流血3次。
+朦胧的回忆 [DonQuixoteHazyMemory]
+  desc : 造成{Damage:diff()}点伤害。 / 从[gold]消耗牌堆[/gold]选择1张牌加入手牌。 / [red]血宴[/red] {FeastLow:diff()}：获得{Impulse:diff()}层[gold]复还的血之冲动[/gold]。 / [red]血宴[/red] {FeastHigh:diff()}：[gold]技巧[/gold] {Technique:diff()}，[gold]增幅[/gold] {Amplify:diff()}。
+  plain: 造成8点伤害。
+从消耗牌堆选择1张牌加入手牌。
+血宴 10：获得3层复还的血之冲动。
+血宴 20：技巧 2，增幅 1。
+  up   : 造成11点伤害。
+从消耗牌堆选择1张牌加入手牌。
+血宴 10：获得3层复还的血之冲动。
+血宴 15：技巧 2，增幅 1。
+望 [DonQuixoteHope]
+  desc : 获得{Hope:diff()}层[gold]望[/gold]。
+  plain: 获得1层望。
+  up   : 获得2层望。
+不负责任的梦 [DonQuixoteIrresponsibleDream]
+  desc : 堕落牌有50%概率重放1次。
+  plain: 堕落牌有50%概率重放1次。
+  up   : 堕落牌有50%概率重放1次。
+那只是个风车而已 [DonQuixoteJustAWindmill]
+  desc : 施加{Vulnerable:diff()}层[gold]易损[/gold]。 / 造成{Damage:diff()}点伤害。 / [red]血宴[/red] {BloodFeast:diff()}：获得{HardBlood:diff()}层[gold]硬血[/gold]。
+  plain: 施加2层易损。
+造成6点伤害。
+血宴 5：获得5层硬血。
+  up   : 施加2层易损。
+造成9点伤害。
+血宴 5：获得10层硬血。
+骑士的无畏冲锋 [DonQuixoteKnightCharge]
+  desc : [gold]堕落[/gold] {Corruption:diff()}。 / 造成{Damage:diff()}点伤害。 / 给予{Bleed:diff()}层[red]流血[/red]。
+  plain: 堕落 80。
+造成8点伤害。
+给予3层流血。
+  up   : 堕落 80。
+造成12点伤害。
+给予5层流血。
+骑士的梦 [DonQuixoteKnightDream]
+  desc : [gold]堕落[/gold] {Corruption:diff()}。 / 每使用1张技能卡，获得{Defense:diff()}点[gold]格挡[/gold]。
+  plain: 堕落 80。
+每使用1张技能卡，获得3点格挡。
+  up   : 堕落 80。
+每使用1张技能卡，获得7点格挡。
+骑士长枪 [DonQuixoteKnightLance]
+  desc : [gold]堕落[/gold] {Corruption:diff()}。 / 打出后返回手牌。 / 造成{Damage:diff()}点伤害{Hits:diff()}次。 / 为所有队友施加{Armor:diff()}层[gold]血铠[/gold]。 / 为所有队友施加{Wavering:diff()}层[gold]摇曳【血魔】[/gold]。
+  plain: 堕落 40。
+打出后返回手牌。
+造成3点伤害1次。
+为所有队友施加3层血铠。
+为所有队友施加3层摇曳【血魔】。
+  up   : 堕落 40。
+打出后返回手牌。
+造成3点伤害1次。
+为所有队友施加3层血铠。
+为所有队友施加3层摇曳【血魔】。
+如骑士般提供保护 [DonQuixoteKnightlyProtection]
+  desc : [gold]堕落[/gold] {Corruption:diff()}。 / [gold]血铸[/gold] {Forge:diff()}。 / [gold]技巧[/gold] {Technique:diff()}。 / [gold]增幅[/gold] {Amplify:diff()}。 / 「骑士长枪」获得1层[gold]重放[/gold]。
+  plain: 堕落 40。
+血铸 2。
+技巧 2。
+增幅 5。
+「骑士长枪」获得1层重放。
+  up   : 堕落 40。
+血铸 3。
+技巧 2。
+增幅 10。
+「骑士长枪」获得1层重放。
+堂吉诃德派硬血奥义-La Sangre [DonQuixoteLaSangre]
+  desc : 需消耗{BloodFeast:diff()}点[red]血宴[/red]才能打出。 / 击杀目标敌人。 / 使用后从[gold]牌组[/gold]中永久移除。
+  plain: 需消耗100点血宴才能打出。
+击杀目标敌人。
+使用后从牌组中永久移除。
+  up   : 需消耗100点血宴才能打出。
+击杀目标敌人。
+使用后从牌组中永久移除。
+展现洒落在战场上的潜伏之血 [DonQuixoteLatentBlood]
+  desc : [red]血宴[/red]获取量提高{Bonus:diff()}%。
+  plain: 血宴获取量提高50%。
+  up   : 血宴获取量提高100%。
+侧耳倾听的故事与激荡的心情 [DonQuixoteListenToStories]
+  desc : [gold]堕落[/gold] {Corruption:diff()}。 / 获得{Strength:diff()}层[gold]临时强壮[/gold]。 / 恢复{Energy:diff()}点[img]res://DonQuixote/images/ui/energy_text_icon.png[/img]。 / 消耗手牌中所有状态牌，每消耗1张获得1层[gold]摇曳【血魔】[/gold]。
+  plain: 堕落 40。
+获得5层临时强壮。
+恢复3点res://DonQuixote/images/ui/energy_text_icon.png。
+消耗手牌中所有状态牌，每消耗1张获得1层摇曳【血魔】。
+  up   : 堕落 40。
+获得10层临时强壮。
+恢复4点res://DonQuixote/images/ui/energy_text_icon.png。
+消耗手牌中所有状态牌，每消耗1张获得1层摇曳【血魔】。
+请将视线移回我们吧！父亲大人 [DonQuixoteLookBackFather]
+  desc : 抽{Draw:diff()}张牌。 / 丢弃{Discard:diff()}张牌。 / {IfUpgraded:show:在抽牌堆加入1张「手足们在呼唤我」。|在抽牌堆和弃牌堆各加入1张「手足们在呼唤我」。} / 下回合开始时恢复{NextEnergy:diff()}点[img]res://DonQuixote/images/ui/energy_text_icon.png[/img]。
+  plain: 抽2张牌。
+丢弃1张牌。
+
+下回合开始时恢复1点res://DonQuixote/images/ui/energy_text_icon.png。
+  up   : 抽2张牌。
+丢弃1张牌。
+
+下回合开始时恢复2点res://DonQuixote/images/ui/energy_text_icon.png。
+为了共存必须舍弃 [DonQuixoteMustAbandon]
+  desc : 本回合不能再打出消耗[red]血宴[/red]的牌。 / 获得{Energy:diff()}点[img]res://DonQuixote/images/ui/energy_text_icon.png[/img]。{IfUpgraded:show: / 下回合获得{NextEnergy:diff()}点[img]res://DonQuixote/images/ui/energy_text_icon.png[/img]。}
+  plain: 本回合不能再打出消耗血宴的牌。
+获得4点res://DonQuixote/images/ui/energy_text_icon.png。
+  up   : 本回合不能再打出消耗血宴的牌。
+获得4点res://DonQuixote/images/ui/energy_text_icon.png。
+噩梦的拉曼却领 [DonQuixoteNightmareLand]
+  desc : 全体友方单位在接下来的{Turns:diff()}回合中，回合开始时翻倍身上的增益，并持续清除所有负面效果。 / 所有敌方单位在回合开始时身上的负面效果翻倍，并清除所有增益（沙坑除外）。 / 且效果持续期间[gold]摇曳【血魔】[/gold]不会在回合开始时消失。
+  plain: 全体友方单位在接下来的{Turns}回合中，回合开始时翻倍身上的增益，并持续清除所有负面效果。
+所有敌方单位在回合开始时身上的负面效果翻倍，并清除所有增益（沙坑除外）。
+且效果持续期间摇曳【血魔】不会在回合开始时消失。
+  up   : 全体友方单位在接下来的{Turns}回合中，回合开始时翻倍身上的增益，并持续清除所有负面效果。
+所有敌方单位在回合开始时身上的负面效果翻倍，并清除所有增益（沙坑除外）。
+且效果持续期间摇曳【血魔】不会在回合开始时消失。
+为了不再动摇 [DonQuixoteNoLongerWaver]
+  desc : 获得{Wavering:diff()}层[gold]摇曳【血魔】[/gold]。 / [gold]血铸[/gold] {Forge:diff()}。
+  plain: 获得7层摇曳【血魔】。
+血铸 3。
+  up   : 获得15层摇曳【血魔】。
+血铸 5。
+于镜中无法呈现倒影之人 [DonQuixoteNoReflection]
+  desc : 获得{Intangible:diff()}层[gold]无实体[/gold]。
+  plain: 获得1层无实体。
+  up   : 获得1层无实体。
+请帮助我们吧！堂吉诃德大人 [DonQuixotePleaseHelp]
+  desc : [gold]堕落[/gold] {Corruption:diff()}。 / 抽{Draw:diff()}张牌。 / 丢弃{Discard:diff()}张牌。 / 下回合开始时额外抽{NextDraw:diff()}张牌。
+  plain: 堕落 40。
+抽1张牌。
+丢弃2张牌。
+下回合开始时额外抽1张牌。
+  up   : 堕落 40。
+抽2张牌。
+丢弃2张牌。
+下回合开始时额外抽2张牌。
+加强防御 [DonQuixoteReinforceDefense]
+  desc : {IfUpgraded:show:[gold]摇曳【血魔】[/gold]持续多1回合后减半。 / [gold]血铠[/gold]不再减少。|[gold]摇曳【血魔】[/gold]持续多1回合后减半。}
+  plain: 
+  up   : 
+勇敢骑士的决心 [DonQuixoteResoluteHeart]
+  desc : [gold]堕落[/gold] {Corruption:diff()}。 / 获得[gold]心-勇敢的骑士[/gold]。
+  plain: 堕落 40。
+获得心-勇敢的骑士。
+  up   : 堕落 40。
+获得心-勇敢的骑士。
+化脓腐烂的怠惰之梦 [DonQuixoteRottenLazyDream]
+  desc : 恢复{Energy:diff()}点[img]res://DonQuixote/images/ui/energy_text_icon.png[/img]。 / 抽1张卡。
+  plain: 恢复1点res://DonQuixote/images/ui/energy_text_icon.png。
+抽1张卡。
+  up   : 恢复2点res://DonQuixote/images/ui/energy_text_icon.png。
+抽1张卡。
+桑丘之血-仿制 [DonQuixoteSanchoBloodImitation]
+  desc : [gold]血铸[/gold] {Forge:diff()}。 / [gold]增幅[/gold] {Amplify:diff()}。
+  plain: 血铸 3。
+增幅 1。
+  up   : 血铸 3。
+增幅 2。
+桑丘啊！我有一个点子 [DonQuixoteSanchoIdea]
+  desc : [gold]堕落[/gold] {Corruption:diff()}。 / 恢复1点[img]res://DonQuixote/images/ui/energy_text_icon.png[/img]。 / 抽{Cards:diff()}张卡。
+  plain: 堕落 40。
+恢复1点res://DonQuixote/images/ui/energy_text_icon.png。
+抽1张卡。
+  up   : 堕落 40。
+恢复1点res://DonQuixote/images/ui/energy_text_icon.png。
+抽2张卡。
+牺牲了家族的自私愿望 [DonQuixoteSelfishWishOfFamily]
+  desc : [gold]硬血[/gold] {HardBlood:diff()}。 / 获得{Impulse:diff()}层[gold]复还的血之冲动[/gold]。 / 对全体敌人造成{Damage:diff()}点伤害{Hits:diff()}次。 / 施加{BleedLayers:diff()}层[red]流血[/red]。
+  plain: 硬血 3。
+获得5层复还的血之冲动。
+对全体敌人造成10点伤害3次。
+施加8层流血。
+  up   : 硬血 3。
+获得5层复还的血之冲动。
+对全体敌人造成10点伤害4次。
+施加8层流血。
+由此踏上冒险之途 [DonQuixoteSetOutOnAdventure]
+  desc : [gold]堕落[/gold] {Corruption:diff()}。 / 获得{Wavering:diff()}层[gold]摇曳【血魔】[/gold]。 / 获得{HardBlood:diff()}层[gold]硬血[/gold]。 / 对自身施加{BleedStrength:diff()}级[red]流血[/red]。
+  plain: 堕落 40。
+获得10层摇曳【血魔】。
+获得5层硬血。
+对自身施加5级流血。
+  up   : 堕落 40。
+获得15层摇曳【血魔】。
+获得9层硬血。
+对自身施加3级流血。
+破碎四散的硬血 [DonQuixoteShatteredHardBlood]
+  desc : 本回合每抽1张牌，对全体敌人施加1级[red]流血[/red]。
+  plain: 本回合每抽1张牌，对全体敌人施加1级流血。
+  up   : 本回合每抽1张牌，对全体敌人施加1级流血。
+陌生的晚宴 [DonQuixoteStrangeBanquet]
+  desc : 触发全体敌方单位X次[red]流血[/red]并减少X层。 / 减少自身2X点生命。{IfUpgraded:show: / 本技能结算时获得的[red]血宴[/red]翻倍。}
+  plain: 触发全体敌方单位X次流血并减少X层。
+减少自身2X点生命。
+  up   : 触发全体敌方单位X次流血并减少X层。
+减少自身2X点生命。
+战术技巧 [DonQuixoteTacticalTechnique]
+  desc : [gold]技巧[/gold] {Technique:diff()}。 / 消耗1张牌。 / 丢弃1张牌。
+  plain: 技巧 1。
+消耗1张牌。
+丢弃1张牌。
+  up   : 技巧 1。
+消耗1张牌。
+丢弃1张牌。
+持续了三天的决斗 [DonQuixoteThreeDayDuel]
+  desc : [gold]堕落[/gold] {Corruption:diff()}。 / 施加1层[gold]决斗对象[/gold]。 / 下{Renew:diff()}回合对同一目标施加[gold]决斗对象[/gold]。
+  plain: 堕落 80。
+施加1层决斗对象。
+下2回合对同一目标施加决斗对象。
+  up   : 堕落 80。
+施加1层决斗对象。
+下2回合对同一目标施加决斗对象。
+不被允许的期待 [DonQuixoteUnallowedExpectation]
+  desc : 消耗2张牌。 / {IfUpgraded:show:从[gold]抽牌堆[/gold]挑选1张牌加入手牌。|抽取1张牌。}
+  plain: 消耗2张牌。
+
+  up   : 消耗2张牌。
+
+武器维护 [DonQuixoteWeaponMaintenance]
+  desc : [gold]血铸[/gold] {Forge:diff()}。 / 下回合获得{Energy:diff()}点[img]res://DonQuixote/images/ui/energy_text_icon.png[/img]。
+  plain: 血铸 2。
+下回合获得1点res://DonQuixote/images/ui/energy_text_icon.png。
+  up   : 血铸 2。
+下回合获得2点res://DonQuixote/images/ui/energy_text_icon.png。
+致伤 [DonQuixoteWound]
+  desc : 造成{Damage:diff()}点伤害。 / 施加{BleedStrength:diff()}级[red]流血[/red]。
+  plain: 造成4点伤害。
+施加10级流血。
+  up   : 造成4点伤害。
+施加17级流血。
+令伤口撕裂，令鲜血绽放 [DonQuixoteWoundBloom]
+  desc : 造成{Damage:diff()}点伤害。 / 施加{Wounds:diff()}层[gold]伤口破坏[/gold]。
+  plain: 造成13点伤害。
+施加2层伤口破坏。
+  up   : 造成13点伤害。
+施加2层伤口破坏。
+伤口破坏 [DonQuixoteWoundDestruction]
+  desc : 解除敌方随机{Remove:diff()}个[gold]正面增益[/gold]。 / 施加1层[gold]伤口破坏[/gold]。
+  plain: 解除敌方随机1个正面增益。
+施加1层伤口破坏。
+  up   : 解除敌方随机2个正面增益。
+施加1层伤口破坏。

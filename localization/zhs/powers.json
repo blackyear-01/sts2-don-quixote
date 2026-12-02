@@ -46,7 +46,7 @@
   "DON_QUIXOTE_POWER_SHATTERED_HARD_BLOOD.title": "破碎四散的硬血",
   "DON_QUIXOTE_POWER_SHATTERED_HARD_BLOOD.description": "本回合每抽1张牌，对全体敌人施加1级[red]流血[/red]。",
   "DON_QUIXOTE_POWER_BLOOD_RECAST.title": "鲜血重铸",
-  "DON_QUIXOTE_POWER_BLOOD_RECAST.description": "每消耗30点[red]血宴[/red]，获得3层[gold]硬血[/gold]。",
+  "DON_QUIXOTE_POWER_BLOOD_RECAST.description": "每消耗6点[gold]硬血[/gold]，[gold]血铸[/gold]1次。升级后每次血铸同时[gold]增幅[/gold]1次。",
   "DON_QUIXOTE_POWER_DREADFUL_DISEASE.title": "无法摆脱的可怖的疾病",
   "DON_QUIXOTE_POWER_DREADFUL_DISEASE.description": "回合开始时，给予全体敌人{Amount}层[red]流血[/red]。",
   "DON_QUIXOTE_POWER_KNIGHT_PROTECTION.title": "骑士的庇护",
