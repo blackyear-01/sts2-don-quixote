@@ -895,7 +895,8 @@ internal static class DonQuixoteBloodMagic
         // 血宴的接收者必须在「造成伤害之前」取好：敌方被流血打死时。
         List<Creature> DonQuixote_feastTargets = DonQuixote_PlayerCreatures(DonQuixote_bleeding);
 
-        // 流血是「生命伤害」：无视防御、难以杀灭、无实体、滑溜等一切伤害修正。
+        // 流血默认是「生命伤害」：无视防御、难以杀灭、无实体、滑溜等一切伤害修正
+        //（设置页关掉「流血增强」后改成普通伤害结算）。
         for (int DonQuixote_i = 0; DonQuixote_i < DonQuixote_hits; DonQuixote_i++)
         {
             if (DonQuixote_bleeding.IsDead)
