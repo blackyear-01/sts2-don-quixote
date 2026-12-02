@@ -25,6 +25,37 @@ public sealed class DonQuixoteSettings
     /// 单人游戏里非堂吉诃德角色是否仍会经历本模组的特殊事件，默认开启。
     /// </summary>
     public bool EnableForeignEvents { get; set; } = true;
+
+    /// <summary>
+    /// 流血增强：流血伤害穿透防御与各种限伤，默认开启。
+    /// </summary>
+    public bool EnableBleedEnhancement { get; set; } = true;
+
+    /// <summary>
+    /// 流血无上限：关闭后流血强度与层数的上限变为 99，默认开启（即不设上限）。
+    /// </summary>
+    public bool EnableBleedUncapped { get; set; } = true;
+
+    /// <summary>
+    /// 单回合血宴获取限制，默认关闭。
+    /// </summary>
+    public bool EnableFeastTurnLimit { get; set; }
+
+    /// <summary>
+    /// 单回合血宴获取上限（30-1000），仅在 <see cref="EnableFeastTurnLimit"/> 开启时生效。
+    /// </summary>
+    public int FeastTurnLimit { get; set; } = 100;
+
+    /// <summary>
+    /// 是否启用「代码击杀」（La Sangre 直接斩杀），默认开启。
+    /// 关闭后该卡不再出现在卡牌奖励与商店里。
+    /// </summary>
+    public bool EnableCodeKill { get; set; } = true;
+
+    /// <summary>
+    /// 场地卡获取门槛：消耗血宴总数每满 N 点，初始遗物发一张「幸福笑容如鲜花般绽放之地」（100-1000）。
+    /// </summary>
+    public int StageCardThreshold { get; set; } = 325;
 }
 
 /// <summary>
@@ -33,6 +64,26 @@ public sealed class DonQuixoteSettings
 public static class DonQuixoteSettingsPage
 {
     private const string DonQuixote_DataKey = "settings";
+
+    /// <summary>
+    /// 单回合血宴获取上限的可选范围。
+    /// </summary>
+    public const int DonQuixote_FeastTurnLimitMin = 30;
+
+    /// <summary>
+    /// 单回合血宴获取上限的可选范围。
+    /// </summary>
+    public const int DonQuixote_FeastTurnLimitMax = 1000;
+
+    /// <summary>
+    /// 场地卡获取门槛的可选范围。
+    /// </summary>
+    public const int DonQuixote_StageThresholdMin = 100;
+
+    /// <summary>
+    /// 场地卡获取门槛的可选范围。
+    /// </summary>
+    public const int DonQuixote_StageThresholdMax = 1000;
 
     private static readonly ModSettingsValueBinding<DonQuixoteSettings, bool> DonQuixote_RailBinding = new(
         DonQuixoteModEntry.DonQuixote_ModId,
@@ -55,58 +106,147 @@ public static class DonQuixoteSettingsPage
         static s => s.EnableForeignEvents,
         static (s, v) => s.EnableForeignEvents = v);
 
+    private static readonly ModSettingsValueBinding<DonQuixoteSettings, bool> DonQuixote_BleedEnhancementBinding = new(
+        DonQuixoteModEntry.DonQuixote_ModId,
+        DonQuixote_DataKey,
+        SaveScope.Global,
+        static s => s.EnableBleedEnhancement,
+        static (s, v) => s.EnableBleedEnhancement = v);
+
+    private static readonly ModSettingsValueBinding<DonQuixoteSettings, bool> DonQuixote_BleedUncappedBinding = new(
+        DonQuixoteModEntry.DonQuixote_ModId,
+        DonQuixote_DataKey,
+        SaveScope.Global,
+        static s => s.EnableBleedUncapped,
+        static (s, v) => s.EnableBleedUncapped = v);
+
+    private static readonly ModSettingsValueBinding<DonQuixoteSettings, bool> DonQuixote_FeastTurnLimitBinding = new(
+        DonQuixoteModEntry.DonQuixote_ModId,
+        DonQuixote_DataKey,
+        SaveScope.Global,
+        static s => s.EnableFeastTurnLimit,
+        static (s, v) => s.EnableFeastTurnLimit = v);
+
+    private static readonly ModSettingsValueBinding<DonQuixoteSettings, int> DonQuixote_FeastTurnLimitValueBinding = new(
+        DonQuixoteModEntry.DonQuixote_ModId,
+        DonQuixote_DataKey,
+        SaveScope.Global,
+        static s => s.FeastTurnLimit,
+        static (s, v) => s.FeastTurnLimit = v);
+
+    private static readonly ModSettingsValueBinding<DonQuixoteSettings, bool> DonQuixote_CodeKillBinding = new(
+        DonQuixoteModEntry.DonQuixote_ModId,
+        DonQuixote_DataKey,
+        SaveScope.Global,
+        static s => s.EnableCodeKill,
+        static (s, v) => s.EnableCodeKill = v);
+
+    private static readonly ModSettingsValueBinding<DonQuixoteSettings, int> DonQuixote_StageThresholdBinding = new(
+        DonQuixoteModEntry.DonQuixote_ModId,
+        DonQuixote_DataKey,
+        SaveScope.Global,
+        static s => s.StageCardThreshold,
+        static (s, v) => s.StageCardThreshold = v);
+
     /// <summary>
     /// 当前是否启用第四层；读取失败时按默认（开启）处理。
     /// </summary>
-    public static bool DonQuixote_RailEnabled
-    {
-        get
-        {
-            try
-            {
-                return DonQuixote_RailBinding.Read();
-            }
-            catch (Exception)
-            {
-                return true;
-            }
-        }
-    }
+    public static bool DonQuixote_RailEnabled => DonQuixote_ReadBool(DonQuixote_RailBinding, true);
 
     /// <summary>
     /// 当前是否启用堕落值机制（关闭后手牌不再被转化）；读取失败时按默认（开启）处理。
     /// </summary>
-    public static bool DonQuixote_CorruptionEnabled
+    public static bool DonQuixote_CorruptionEnabled => DonQuixote_ReadBool(DonQuixote_CorruptionBinding, true);
+
+    /// <summary>
+    /// 单人游戏里非堂吉诃德角色是否仍经历本模组特殊事件；读取失败时按默认（开启）处理。
+    /// </summary>
+    public static bool DonQuixote_ForeignEventsEnabled => DonQuixote_ReadBool(DonQuixote_ForeignEventsBinding, true);
+
+    /// <summary>
+    /// 流血伤害是否穿透防御与限伤；读取失败时按默认（开启）处理。
+    /// </summary>
+    public static bool DonQuixote_BleedEnhanced => DonQuixote_ReadBool(DonQuixote_BleedEnhancementBinding, true);
+
+    /// <summary>
+    /// 流血强度 / 层数是否无上限；读取失败时按默认（开启）处理。
+    /// </summary>
+    public static bool DonQuixote_BleedUncapped => DonQuixote_ReadBool(DonQuixote_BleedUncappedBinding, true);
+
+    /// <summary>
+    /// 是否启用单回合血宴获取限制；读取失败时按默认（关闭）处理。
+    /// </summary>
+    public static bool DonQuixote_FeastTurnLimitEnabled => DonQuixote_ReadBool(DonQuixote_FeastTurnLimitBinding, false);
+
+    /// <summary>
+    /// 单回合血宴获取上限，读取时夹到 30-1000；读取失败时按 100 处理。
+    /// </summary>
+    public static int DonQuixote_FeastTurnLimit
     {
         get
         {
             try
             {
-                return DonQuixote_CorruptionBinding.Read();
+                return DonQuixote_Clamp(
+                    DonQuixote_FeastTurnLimitValueBinding.Read(),
+                    DonQuixote_FeastTurnLimitMin,
+                    DonQuixote_FeastTurnLimitMax);
             }
             catch (Exception)
             {
-                return true;
+                return 100;
             }
         }
     }
 
     /// <summary>
-    /// 单人游戏里非堂吉诃德角色是否仍经历本模组特殊事件；读取失败时按默认（开启）处理。
+    /// 是否启用代码击杀；读取失败时按默认（开启）处理。
     /// </summary>
-    public static bool DonQuixote_ForeignEventsEnabled
+    public static bool DonQuixote_CodeKillEnabled => DonQuixote_ReadBool(DonQuixote_CodeKillBinding, true);
+
+    /// <summary>
+    /// 场地卡获取门槛，读取时夹到 100-1000；读取失败时按 325 处理。
+    /// </summary>
+    public static int DonQuixote_StageCardThreshold
     {
         get
         {
             try
             {
-                return DonQuixote_ForeignEventsBinding.Read();
+                return DonQuixote_Clamp(
+                    DonQuixote_StageThresholdBinding.Read(),
+                    DonQuixote_StageThresholdMin,
+                    DonQuixote_StageThresholdMax);
             }
             catch (Exception)
             {
-                return true;
+                return 325;
             }
         }
+    }
+
+    private static bool DonQuixote_ReadBool(
+        ModSettingsValueBinding<DonQuixoteSettings, bool> DonQuixote_binding,
+        bool DonQuixote_fallback)
+    {
+        try
+        {
+            return DonQuixote_binding.Read();
+        }
+        catch (Exception)
+        {
+            return DonQuixote_fallback;
+        }
+    }
+
+    private static int DonQuixote_Clamp(int DonQuixote_value, int DonQuixote_min, int DonQuixote_max)
+    {
+        if (DonQuixote_value < DonQuixote_min)
+        {
+            return DonQuixote_min;
+        }
+
+        return DonQuixote_value > DonQuixote_max ? DonQuixote_max : DonQuixote_value;
     }
 
     /// <summary>
@@ -136,10 +276,53 @@ public static class DonQuixoteSettingsPage
                 .AddSection("mechanics", section => section
                     .WithTitle(ModSettingsText.Literal("机制"))
                     .AddToggle(
+                        "bleed_enhancement",
+                        ModSettingsText.Literal("流血增强"),
+                        DonQuixote_BleedEnhancementBinding,
+                        ModSettingsText.Literal("关闭后流血伤害将不再能穿透防御和各种限伤，如坚不可摧、无实体、难以杀灭等"))
+                    .AddToggle(
+                        "bleed_uncapped",
+                        ModSettingsText.Literal("流血无上限"),
+                        DonQuixote_BleedUncappedBinding,
+                        ModSettingsText.Literal("关闭后流血强度和层数的施加上限变为99"))
+                    .AddToggle(
+                        "feast_turn_limit",
+                        ModSettingsText.Literal("单回合血宴获取限制"),
+                        DonQuixote_FeastTurnLimitBinding,
+                        ModSettingsText.Literal("开启后，每个回合能获得的血宴总量不会超过下方数值"))
+                    .AddIntSlider(
+                        "feast_turn_limit_value",
+                        ModSettingsText.Literal("单回合血宴获取上限"),
+                        DonQuixote_FeastTurnLimitValueBinding,
+                        DonQuixote_FeastTurnLimitMin,
+                        DonQuixote_FeastTurnLimitMax,
+                        1,
+                        null,
+                        ModSettingsText.Literal("可以直接拖动，也可以点右侧数值框填写预期数值"))
+                    .WithEntryVisibleWhen(
+                        "feast_turn_limit_value",
+                        static () => DonQuixote_FeastTurnLimitEnabled)
+                    .AddToggle(
                         "corruption",
                         ModSettingsText.Literal("启用堕落值机制"),
                         DonQuixote_CorruptionBinding,
                         ModSettingsText.Literal("关闭后堕落卡牌将不再能通过转化获取，只能通过卡牌奖励获取")))
+                .AddSection("cards", section => section
+                    .WithTitle(ModSettingsText.Literal("卡牌"))
+                    .AddToggle(
+                        "code_kill",
+                        ModSettingsText.Literal("启用代码击杀"),
+                        DonQuixote_CodeKillBinding,
+                        ModSettingsText.Literal("关闭后堂吉诃德派硬血奥义-La Sangre将不会出现在卡牌奖励和商店中"))
+                    .AddIntSlider(
+                        "stage_card_threshold",
+                        ModSettingsText.Literal("场地卡获取限制"),
+                        DonQuixote_StageThresholdBinding,
+                        DonQuixote_StageThresholdMin,
+                        DonQuixote_StageThresholdMax,
+                        1,
+                        null,
+                        ModSettingsText.Literal("用于影响初始遗物给予幸福笑容如鲜花般绽放之地的前置条件：消耗血宴总数每满该数值发一张。可以直接拖动，也可以点右侧数值框填写预期数值")))
                 .AddSection("events", section => section
                     .WithTitle(ModSettingsText.Literal("事件"))
                     .AddToggle(

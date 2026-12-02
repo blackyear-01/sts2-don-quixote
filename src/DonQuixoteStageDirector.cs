@@ -824,14 +824,14 @@ internal static class DonQuixoteStageCards
 }
 
 /// <summary>
-/// 血宴奖励：消耗血宴总数每满 325 点，发一张对应的舞台能力卡。
+/// 血宴奖励：消耗血宴总数每满「场地卡获取限制」点，发一张对应的舞台能力卡。
 /// </summary>
 internal static class DonQuixoteFeastReward
 {
     /// <summary>
-    /// 消耗血宴总数的发放门槛（遗物.docx：325 点）。
+    /// 消耗血宴总数的发放门槛：默认 325 点，可在设置页「场地卡获取限制」里改（100-1000）。
     /// </summary>
-    public const int DonQuixote_Threshold = 325;
+    public static int DonQuixote_Threshold => DonQuixoteSettingsPage.DonQuixote_StageCardThreshold;
 
     public static async Task DonQuixote_Check(Creature DonQuixote_creature)
     {

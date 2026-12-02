@@ -1,9 +1,9 @@
 {
   "DON_QUIXOTE_RELIC_DON_QUIXOTE_BLOOD_INSTINCT.title": "血魔的本能",
-  "DON_QUIXOTE_RELIC_DON_QUIXOTE_BLOOD_INSTINCT.description": "每次攻击回复造成伤害15%的生命。\n[red]消耗血宴总数[/red]每满325点，获得1张[gold]幸福笑容如鲜花般绽放之地[/gold]。\n第二回合开始后若[red]血宴[/red]为0，获得1层[gold]虚弱[/gold]与1层[gold]易伤[/gold]。",
+  "DON_QUIXOTE_RELIC_DON_QUIXOTE_BLOOD_INSTINCT.description": "每次攻击回复造成伤害15%的生命。\n[red]消耗血宴总数[/red]每满{Threshold}点，获得1张[gold]幸福笑容如鲜花般绽放之地[/gold]。\n第二回合开始后若[red]血宴[/red]为0，获得1层[gold]虚弱[/gold]与1层[gold]易伤[/gold]。",
   "DON_QUIXOTE_RELIC_DON_QUIXOTE_BLOOD_INSTINCT.flavor": "血魔一族的本能比理智更古老。",
   "DON_QUIXOTE_RELIC_DON_QUIXOTE_BLOOD_ELDER_INSTINCT.title": "血魔长老的本能",
-  "DON_QUIXOTE_RELIC_DON_QUIXOTE_BLOOD_ELDER_INSTINCT.description": "每次攻击回复造成伤害20%的生命。\n每打出一张攻击牌，获得2点[red]血宴[/red]。\n[red]消耗血宴总数[/red]每满325点，获得1张[gold]幸福笑容如鲜花般绽放之地[/gold]（升级版）。\n第二回合开始后若[red]血宴[/red]为0，获得1层[gold]虚弱[/gold]与1层[gold]易伤[/gold]。",
+  "DON_QUIXOTE_RELIC_DON_QUIXOTE_BLOOD_ELDER_INSTINCT.description": "每次攻击回复造成伤害20%的生命。\n每打出一张攻击牌，获得2点[red]血宴[/red]。\n[red]消耗血宴总数[/red]每满{Threshold}点，获得1张[gold]幸福笑容如鲜花般绽放之地[/gold]（升级版）。\n第二回合开始后若[red]血宴[/red]为0，获得1层[gold]虚弱[/gold]与1层[gold]易伤[/gold]。",
   "DON_QUIXOTE_RELIC_DON_QUIXOTE_BLOOD_ELDER_INSTINCT.flavor": "长老的本能不再需要理智来许可。",
   "DON_QUIXOTE_RELIC_DON_QUIXOTE_KNIGHT_OF_INSTINCT.title": "向本能堕落的骑士",
   "DON_QUIXOTE_RELIC_DON_QUIXOTE_KNIGHT_OF_INSTINCT.description": "战斗开始时，向自身施加与计数等量的[gold]堕落值[/gold]（遗物下方显示计数）。\n右键一张手牌：消耗30点[red]血宴[/red]，为其附魔[gold]不可摧毁卡牌[/gold]，并获得30点[red]消耗血宴总数[/red]。",

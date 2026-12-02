@@ -27,10 +27,19 @@ internal static class DonQuixoteCorruptedCardPoolPatch
         // 关掉堕落值机制时，堕落卡唯一的来源就是卡牌奖励，所以不能再从奖励池里剔除。
         bool DonQuixote_keepCorrupted = !DonQuixoteSettingsPage.DonQuixote_CorruptionEnabled;
 
+        // 关掉「代码击杀」后，La Sangre 不再出现在卡牌奖励与商店（商店同样走这个卡池）。
+        bool DonQuixote_dropCodeKill = !DonQuixoteSettingsPage.DonQuixote_CodeKillEnabled;
+
         foreach (CardModel DonQuixote_card in __result)
         {
             // 堕落版本 / 衍生卡 / 「不可通过选卡获得」的卡都不进随机卡池 （最后一种仍然留在卡牌图鉴里。
             if (DonQuixote_card is IDonQuixoteTokenCard or IDonQuixoteUnselectableCard)
+            {
+                DonQuixote_dropped = true;
+                continue;
+            }
+
+            if (DonQuixote_dropCodeKill && DonQuixote_card is DonQuixoteLaSangre)
             {
                 DonQuixote_dropped = true;
                 continue;

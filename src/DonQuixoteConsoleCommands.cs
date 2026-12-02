@@ -266,7 +266,7 @@ public sealed class DonQuixoteBloodFeastConsoleCmd : AbstractConsoleCmd
 }
 
 /// <summary>
-/// 控制台命令：dq_feast_total &lt;value:int&gt; — 把「消耗血宴总数」设为指定值，并立刻结算一次血宴奖励（每 325 点一张舞台卡）。
+/// 控制台命令：dq_feast_total &lt;value:int&gt; — 把「消耗血宴总数」设为指定值，并立刻结算一次血宴奖励（每满「场地卡获取限制」点一张舞台卡）。
 /// </summary>
 public sealed class DonQuixoteFeastTotalConsoleCmd : AbstractConsoleCmd
 {
@@ -275,7 +275,7 @@ public sealed class DonQuixoteFeastTotalConsoleCmd : AbstractConsoleCmd
     public override string Args => "<value:int>";
 
     public override string Description =>
-        "Set 消耗血宴总数 and immediately run the 325-point stage card reward check.";
+        "Set 消耗血宴总数 and immediately run the stage card reward check.";
 
     public override bool IsNetworked => false;
 
@@ -582,7 +582,7 @@ public sealed class DonQuixoteEnchantConsoleCmd : AbstractConsoleCmd
             DonQuixote_ctx, DonQuixote_player.Creature, 30, DonQuixote_card);
         MegaCrit.Sts2.Core.Commands.CardCmd.Enchant<Enchantments.DonQuixoteIndestructibleCard>(
             DonQuixote_card, 1m);
-        // 走 Accumulate：遗物的「满 325 发卡」检查挂在那里。
+        // 走 Accumulate：遗物的「门槛满发卡」检查挂在那里。
         await DonQuixoteBloodMagic.DonQuixote_AccumulateFeastTotal(
             DonQuixote_ctx, DonQuixote_player.Creature, 30, DonQuixote_card);
         DonQuixoteModEntry.DonQuixote_Logger?.Info(

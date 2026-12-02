@@ -1,9 +1,9 @@
 {
   "DON_QUIXOTE_RELIC_DON_QUIXOTE_BLOOD_INSTINCT.title": "Bloodfiend's Instinct",
-  "DON_QUIXOTE_RELIC_DON_QUIXOTE_BLOOD_INSTINCT.description": "Heal 15% of the damage your attacks deal.\nEvery 325 points of [red]Total Bloodfeast Spent[/red], gain 1 [gold]Where Happy Smiles Bloom Like Flowers[/gold].\nAfter the second turn begins, if [red]Bloodfeast[/red] is 0, gain 1 [gold]Weak[/gold] and 1 [gold]Vulnerable[/gold].",
+  "DON_QUIXOTE_RELIC_DON_QUIXOTE_BLOOD_INSTINCT.description": "Heal 15% of the damage your attacks deal.\nEvery {Threshold} points of [red]Total Bloodfeast Spent[/red], gain 1 [gold]Where Happy Smiles Bloom Like Flowers[/gold].\nAfter the second turn begins, if [red]Bloodfeast[/red] is 0, gain 1 [gold]Weak[/gold] and 1 [gold]Vulnerable[/gold].",
   "DON_QUIXOTE_RELIC_DON_QUIXOTE_BLOOD_INSTINCT.flavor": "The instinct of the bloodfiends is older than reason.",
   "DON_QUIXOTE_RELIC_DON_QUIXOTE_BLOOD_ELDER_INSTINCT.title": "Bloodfiend Elder's Instinct",
-  "DON_QUIXOTE_RELIC_DON_QUIXOTE_BLOOD_ELDER_INSTINCT.description": "Heal 20% of the damage your attacks deal.\nWhenever you play an Attack, gain 2 [red]Bloodfeast[/red].\nEvery 325 points of [red]Total Bloodfeast Spent[/red], gain 1 upgraded [gold]Where Happy Smiles Bloom Like Flowers[/gold].\nAfter the second turn begins, if [red]Bloodfeast[/red] is 0, gain 1 [gold]Weak[/gold] and 1 [gold]Vulnerable[/gold].",
+  "DON_QUIXOTE_RELIC_DON_QUIXOTE_BLOOD_ELDER_INSTINCT.description": "Heal 20% of the damage your attacks deal.\nWhenever you play an Attack, gain 2 [red]Bloodfeast[/red].\nEvery {Threshold} points of [red]Total Bloodfeast Spent[/red], gain 1 upgraded [gold]Where Happy Smiles Bloom Like Flowers[/gold].\nAfter the second turn begins, if [red]Bloodfeast[/red] is 0, gain 1 [gold]Weak[/gold] and 1 [gold]Vulnerable[/gold].",
   "DON_QUIXOTE_RELIC_DON_QUIXOTE_BLOOD_ELDER_INSTINCT.flavor": "An elder's instinct no longer asks reason for permission.",
   "DON_QUIXOTE_RELIC_DON_QUIXOTE_KNIGHT_OF_INSTINCT.title": "The Knight Falling to Instinct",
   "DON_QUIXOTE_RELIC_DON_QUIXOTE_KNIGHT_OF_INSTINCT.description": "At the start of combat, apply [gold]Corruption[/gold] equal to its counter (shown under the relic).\nRight-click a card in your hand: spend 30 [red]Bloodfeast[/red] to Enchant it with [gold]Indestructible Card[/gold] and gain 30 [red]Total Bloodfeast Spent[/red].",

@@ -81,6 +81,30 @@ internal static class DonQuixoteBloodMagic
         return DonQuixote_AmountOf<DonQuixotePowerBleed>(creature);
     }
 
+    /// <summary>
+    /// 「流血无上限」关闭时，流血强度 / 层数的总量上限。
+    /// </summary>
+    public const int DonQuixote_BleedCap = 99;
+
+    /// <summary>
+    /// 把一次施加量夹到「当前值到 99 还剩多少」以内；已经是 99 时返回 0。
+    /// </summary>
+    private static int DonQuixote_ClampBleedAdd(int DonQuixote_current, int DonQuixote_add)
+    {
+        if (DonQuixote_add <= 0)
+        {
+            return DonQuixote_add;
+        }
+
+        int DonQuixote_room = DonQuixote_BleedCap - DonQuixote_current;
+        if (DonQuixote_room <= 0)
+        {
+            return 0;
+        }
+
+        return DonQuixote_add > DonQuixote_room ? DonQuixote_room : DonQuixote_add;
+    }
+
     public static int DonQuixote_BloodImpulse(Creature creature)
     {
         int DonQuixote_amount = DonQuixote_AmountOf<DonQuixotePowerBloodImpulse>(creature);
@@ -121,7 +145,7 @@ internal static class DonQuixoteBloodMagic
         await PowerCmd.Apply<DonQuixotePowerFeastTotal>(
             DonQuixote_ctx, DonQuixote_creature, DonQuixote_amount, DonQuixote_creature, DonQuixote_source, false);
 
-        // 消耗血宴总数是遗物发货的唯一口径：每满 325 点发一张对应的舞台卡。
+        // 消耗血宴总数是遗物发货的唯一口径：每满「场地卡获取限制」点发一张对应的舞台卡。
         await DonQuixoteFeastReward.DonQuixote_Check(DonQuixote_creature);
     }
 
@@ -169,6 +193,15 @@ internal static class DonQuixoteBloodMagic
             && DonQuixote_HasRelic<Relics.DonQuixoteMiraka>(DonQuixote_applier ?? DonQuixote_target))
         {
             DonQuixote_strength += 1;
+        }
+
+        // 「流血无上限」关掉后，流血强度与层数的总量上限是 99。
+        if (!DonQuixoteSettingsPage.DonQuixote_BleedUncapped)
+        {
+            DonQuixote_strength = DonQuixote_ClampBleedAdd(
+                DonQuixote_BleedStrength(DonQuixote_target), DonQuixote_strength);
+            DonQuixote_layers = DonQuixote_ClampBleedAdd(
+                DonQuixote_BleedLayers(DonQuixote_target), DonQuixote_layers);
         }
 
         if (DonQuixote_layers > 0)
@@ -240,6 +273,16 @@ internal static class DonQuixoteBloodMagic
         }
 
         DonQuixote_amount = DonQuixote_ApplyBloodFeastGainBonus(DonQuixote_target, DonQuixote_amount);
+
+        // 单回合血宴获取限制：只影响「获得」，不影响消耗。
+        if (DonQuixoteSettingsPage.DonQuixote_FeastTurnLimitEnabled)
+        {
+            DonQuixote_amount = DonQuixoteFeastTurnLimit.DonQuixote_Allow(DonQuixote_target, DonQuixote_amount);
+            if (DonQuixote_amount <= 0)
+            {
+                return;
+            }
+        }
 
         await PowerCmd.Apply<DonQuixotePowerBloodFeast>(
             DonQuixote_ctx, DonQuixote_target, DonQuixote_amount, DonQuixote_target, DonQuixote_source, false);
@@ -861,13 +904,29 @@ internal static class DonQuixoteBloodMagic
             }
 
             int DonQuixote_hpBefore = DonQuixote_bleeding.CurrentHp;
-            await DonQuixote_DamageIgnoringLimits(
-                DonQuixote_ctx,
-                DonQuixote_bleeding,
-                DonQuixote_perHit,
-                DonQuixote_bleed.Applier ?? DonQuixote_bleeding,
-                (CardModel)null,
-                (CardPlay)null);
+            if (DonQuixoteSettingsPage.DonQuixote_BleedEnhanced)
+            {
+                // 流血增强：无视防御与一切限伤。
+                await DonQuixote_DamageIgnoringLimits(
+                    DonQuixote_ctx,
+                    DonQuixote_bleeding,
+                    DonQuixote_perHit,
+                    DonQuixote_bleed.Applier ?? DonQuixote_bleeding,
+                    (CardModel)null,
+                    (CardPlay)null);
+            }
+            else
+            {
+                // 关掉增强：按普通伤害结算，会先吃格挡，也会被「坚不可摧 / 无实体 / 难以杀灭」压下来。
+                await CreatureCmd.Damage(
+                    DonQuixote_ctx,
+                    DonQuixote_bleeding,
+                    DonQuixote_perHit,
+                    (ValueProp)0,
+                    DonQuixote_bleed.Applier ?? DonQuixote_bleeding,
+                    (CardModel)null,
+                    (CardPlay)null);
+            }
 
             DonQuixoteModEntry.DonQuixote_Logger?.Info(
                 "[DonQuixote] bleed hp loss " + DonQuixote_perHit

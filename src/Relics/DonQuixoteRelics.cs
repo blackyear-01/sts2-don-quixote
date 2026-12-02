@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using DonQuixote.Powers;
@@ -7,6 +8,7 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Relics;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Saves.Runs;
@@ -33,10 +35,18 @@ public sealed class DonQuixoteBloodInstinct : ModRelicTemplate
     public override string CustomBigIconPath => "res://DonQuixote/images/relics/blood_instinct_big.png";
 
     /// <summary>
-    /// 已经发放过几次舞台卡（按「消耗血宴总数 / 325」计）。
+    /// 已经发放过几次舞台卡（按「消耗血宴总数 / 场地卡获取限制」计）。
     /// </summary>
     [SavedProperty(SerializationCondition.SaveIfNotTypeDefault)]
     public int DonQuixote_FeastRewardSteps { get; set; }
+
+    /// <summary>
+    /// 卡面里的门槛数字跟着设置页走。
+    /// </summary>
+    protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[]
+    {
+        new DynamicVar("Threshold", DonQuixoteSettingsPage.DonQuixote_StageCardThreshold),
+    };
 
     /// <summary>
     /// 「消耗血宴总数」是战斗内的临时能力。
@@ -138,6 +148,14 @@ public sealed class DonQuixoteBloodElderInstinct : ModRelicTemplate
     /// </summary>
     [SavedProperty(SerializationCondition.SaveIfNotTypeDefault)]
     public int DonQuixote_FeastRewardSteps { get; set; }
+
+    /// <summary>
+    /// 卡面里的门槛数字跟着设置页走。
+    /// </summary>
+    protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[]
+    {
+        new DynamicVar("Threshold", DonQuixoteSettingsPage.DonQuixote_StageCardThreshold),
+    };
 
     /// <summary>
     /// 与「血魔的本能」同理：「消耗血宴总数」每场战斗归零。
