@@ -12,29 +12,32 @@ namespace DonQuixote;
 /// 老堂的死亡表现（照着 Valencina 的死亡做法）：
 ///
 /// 1. 不播原版的 Dead，改播骨架里的闪避姿势（evade，原画水平反转，见 make_spine.py 的 mirrored_poses）；
-/// 2. 然后按两段三次方曲线把人往左甩出画面：0.18s 静止 → 0.30s 冲到 -440 → 0.47s 冲到 -2100；
+/// 2. 先定格 0.35s 让闪避姿势看得清，再按两段三次方曲线往左甩：0.42s 冲到 -440，0.63s 冲到 -2100；
 /// 3. 把 StartDeathAnim 的返回值抬到整段动作的长度，让后续流程等这段演示播完。
 ///
 /// 复活时把位移还原，避免复活后人物留在画面外。
 /// </summary>
 internal static class DonQuixoteDeathSlide
 {
-    /// <summary>开始甩出去之前的静止时间（秒）。</summary>
-    private const float DonQuixote_HoldSeconds = 0.18f;
+    /// <summary>开始甩出去之前的定格时间（秒）：闪避姿势本身要看得清，不能一晃而过。</summary>
+    private const float DonQuixote_HoldSeconds = 0.35f;
 
     /// <summary>第一段：小幅后撤，给「被打退」一个起势。</summary>
     private const float DonQuixote_StageOneOffset = -440f;
 
-    private const float DonQuixote_StageOneSeconds = 0.30f;
+    private const float DonQuixote_StageOneSeconds = 0.42f;
 
     /// <summary>第二段：直接甩出屏幕。</summary>
     private const float DonQuixote_StageTwoOffset = -2100f;
 
-    private const float DonQuixote_StageTwoSeconds = 0.47f;
+    private const float DonQuixote_StageTwoSeconds = 0.63f;
 
     /// <summary>整段动作时长，与 make_spine.py 的 DonQuixote_evade_end 对齐。</summary>
     public const float DonQuixote_TotalSeconds =
         DonQuixote_HoldSeconds + DonQuixote_StageOneSeconds + DonQuixote_StageTwoSeconds;
+
+    /// <summary>结算画面里人物所在的层级：拉到很高，保证在背景与黑幕之上。</summary>
+    private const int DonQuixote_GameOverZIndex = 4096;
 
     private sealed class DonQuixote_Rest
     {
@@ -75,6 +78,22 @@ internal static class DonQuixoteDeathSlide
             DonQuixote_Rest.DonQuixote_HasValue = true;
         }
 
+        if (DonQuixote_restart)
+        {
+            // 结算画面里角色和背景、黑幕处在同一棵树上：把人提到最上层，避免甩出去的这段被遮住
+            // （巴里战有整张天幕背景，普通战斗没有，这一条就是为它加的）。
+            DonQuixote_Visuals.ZIndex = DonQuixote_GameOverZIndex;
+            DonQuixote_Visuals.GetParent()?.MoveChild(DonQuixote_Visuals, -1);
+
+            // AnimateIn 在某些分支会把 _creatureContainer 的子节点 alpha 抹成 0，这里保证能看见。
+            Color DonQuixote_color = DonQuixote_Visuals.Modulate;
+            if (DonQuixote_color.A < 1f)
+            {
+                DonQuixote_color.A = 1f;
+                DonQuixote_Visuals.Modulate = DonQuixote_color;
+            }
+        }
+
         if (DonQuixote_Rest.DonQuixote_Tween != null
             && GodotObject.IsInstanceValid(DonQuixote_Rest.DonQuixote_Tween)
             && DonQuixote_Rest.DonQuixote_Tween.IsRunning())
@@ -89,7 +108,8 @@ internal static class DonQuixoteDeathSlide
         // 结算结束/游戏结束画面有可能把场景树暂停，Tween 默认跟着节点的处理模式走，这里让它照常推进。
         DonQuixote_Tween.SetPauseMode(Tween.TweenPauseMode.Process);
 
-        DonQuixote_Tween.TweenInterval(DonQuixote_HoldSeconds);
+        // 结算画面里重起的那一段不再重复定格（死亡刚发生时就定格过了），只留一帧让新坐标稳定。
+        DonQuixote_Tween.TweenInterval(DonQuixote_restart ? 0.05f : DonQuixote_HoldSeconds);
 
         // 两段都是三次方加速：先是慢慢被打退，然后越飞越快直到出画。
         DonQuixote_Tween
@@ -221,9 +241,12 @@ internal static class DonQuixoteDeathSlideRevivePatch
 
 /// <summary>
 /// 结算画面出场时会把战场上所有 NCreature 的 Visuals 挂到它自己的容器里（局部坐标随之改变），
-/// 所以在这之后按新坐标重起一段左移；否则之前那一段会被重挂打断，看起来就是「直接消失」。
+/// 所以必须等这次重挂之后再按新坐标起一段位移；否则之前那一段会被重挂打断，看起来就是「直接消失」。
+///
+/// 注意钩的是 <c>AfterOverlayOpened</c> 而不是 <c>_Ready</c>：真正调用
+/// <c>MoveCreaturesToDifferentLayerAndDisableUi()</c>（重挂）的是前者，_Ready 里那会儿还没重挂。
 /// </summary>
-[HarmonyPatch(typeof(NGameOverScreen), nameof(NGameOverScreen._Ready))]
+[HarmonyPatch(typeof(NGameOverScreen), nameof(NGameOverScreen.AfterOverlayOpened))]
 internal static class DonQuixoteDeathSlideGameOverPatch
 {
     private static void Postfix()

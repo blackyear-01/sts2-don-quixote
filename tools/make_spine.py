@@ -405,13 +405,14 @@ def make_dead():
 
 
 # 死亡用的闪避姿势要一直保持到整个人被甩出画面（C# 侧 DonQuixoteDeathSlide 用同一段时长）。
-DonQuixote_evade_end = 1.2
+DonQuixote_evade_end = 1.45
 
 
 def make_evade():
     """闪避姿势：死亡时播这一段（原画已由 mirrored_poses 水平反转）。
 
-    单帧姿势保持到 1.2s，期间 C# 侧按 Valencina 的两段三次方曲线把人往左甩出画面。
+    单帧姿势保持到 1.45s，期间 C# 侧按 Valencina 的两段三次方曲线把人往左甩出画面
+    （C# 侧整段 0.35 + 0.42 + 0.63 = 1.40s）。
     """
     return {
         "slots": {
