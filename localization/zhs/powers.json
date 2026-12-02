@@ -13,7 +13,7 @@
   "DON_QUIXOTE_POWER_BLEED_LAYERS.title": "流血层数",
   "DON_QUIXOTE_POWER_BLEED_LAYERS.description": "[red]流血[/red]剩余的层数（显示在图标右侧，左侧为[red]流血[/red]强度）。",
   "DON_QUIXOTE_POWER_DUEL_TARGET.title": "决斗对象",
-  "DON_QUIXOTE_POWER_DUEL_TARGET.description": "最大值为1。对施加者造成与受到的最终伤害增加50%，对其他角色造成与受到的最终伤害固定为0。\n对方回合结束时减一层。\n拥有该状态的对象本回合被施加效果后，若受到不低于100点伤害，给予施加者1层[gold]决斗的荣耀[/gold]（不受[gold]人工制品[/gold]影响）。",
+  "DON_QUIXOTE_POWER_DUEL_TARGET.description": "最大值为1。对施加者造成与受到的最终伤害增加50%，对其他角色造成与受到的最终伤害固定为0。\n对方回合结束时减一层。\n每受到100点伤害，给予施加者1层[gold]决斗的荣耀[/gold]（不受[gold]人工制品[/gold]影响）。",
   "DON_QUIXOTE_POWER_DUEL_GLORY.title": "决斗的荣耀",
   "DON_QUIXOTE_POWER_DUEL_GLORY.description": "层数上限为2。回合结束时减少1层，获得额外的1个回合。",
   "DON_QUIXOTE_POWER_KNIGHT_DREAM.title": "骑士的梦",

@@ -958,37 +958,21 @@ public sealed class DonQuixotePowerBleedLayers : ModPowerTemplate
 public sealed class DonQuixotePowerDuelTarget : ModPowerTemplate
 {
     /// <summary>
-    /// 受到多少点伤害才给「决斗的荣耀」。
+    /// 每累计受到多少点伤害给 1 层「决斗的荣耀」。
     /// </summary>
     private const int DonQuixote_GloryDamageThreshold = 100;
 
     /// <summary>
-    /// 本回合是否被施加过效果（记回合号）。
+    /// 「决斗的荣耀」层数上限。
     /// </summary>
-    [MegaCrit.Sts2.Core.Saves.Runs.SavedProperty(
-        MegaCrit.Sts2.Core.Saves.Runs.SerializationCondition.SaveIfNotTypeDefault)]
-    public int DonQuixote_EffectRound { get; set; }
+    private const int DonQuixote_GloryMax = 2;
 
     /// <summary>
-    /// 累计受伤统计所属的回合号。
-    /// </summary>
-    [MegaCrit.Sts2.Core.Saves.Runs.SavedProperty(
-        MegaCrit.Sts2.Core.Saves.Runs.SerializationCondition.SaveIfNotTypeDefault)]
-    public int DonQuixote_DamageRound { get; set; }
-
-    /// <summary>
-    /// 本回合累计受到的伤害。
+    /// 已经累计、还没换成荣耀的伤害（每满 100 换 1 层，余数留到下一次）。
     /// </summary>
     [MegaCrit.Sts2.Core.Saves.Runs.SavedProperty(
         MegaCrit.Sts2.Core.Saves.Runs.SerializationCondition.SaveIfNotTypeDefault)]
     public int DonQuixote_DamageTaken { get; set; }
-
-    /// <summary>
-    /// 已经给过荣耀的回合号，避免同一回合重复给。
-    /// </summary>
-    [MegaCrit.Sts2.Core.Saves.Runs.SavedProperty(
-        MegaCrit.Sts2.Core.Saves.Runs.SerializationCondition.SaveIfNotTypeDefault)]
-    public int DonQuixote_GloryRound { get; set; }
 
     public override PowerType Type => PowerType.None;
 
@@ -1085,43 +1069,8 @@ public sealed class DonQuixotePowerDuelTarget : ModPowerTemplate
     }
 
     /// <summary>
-    /// 「本回合被施加效果」：任何以这只生物为目标的能力变化都算（自己身上叠层也算）。
-    /// </summary>
-    public override Task AfterPowerAmountChanged(
-        PlayerChoiceContext choiceContext,
-        PowerModel power,
-        decimal amount,
-        Creature applier,
-        CardModel cardSource)
-    {
-        if (Owner == null || power == null)
-        {
-            return Task.CompletedTask;
-        }
-
-        if (!ReferenceEquals(power.Owner, Owner))
-        {
-            return Task.CompletedTask;
-        }
-
-        // 只认「施加者是决斗者」的效果：流血层数自然衰减之类的变化不算。
-        Creature DonQuixote_duelist = Applier ?? DonQuixoteBloodMagic.DonQuixote_PlayerCreature(Owner);
-        if (DonQuixote_duelist == null)
-        {
-            return Task.CompletedTask;
-        }
-
-        if (applier != null && !ReferenceEquals(applier, DonQuixote_duelist))
-        {
-            return Task.CompletedTask;
-        }
-
-        DonQuixote_EffectRound = CombatState?.RoundNumber ?? 0;
-        return Task.CompletedTask;
-    }
-
-    /// <summary>
-    /// 拥有该状态的对象，本回合被施加效果后若受到不低于 100 点伤害，给予施加者 1 层决斗的荣耀（同一回合最多 1 层，荣耀层数上限 2）。
+    /// 拥有该状态的对象每累计受到 100 点伤害，给予施加者 1 层决斗的荣耀；
+    /// 余数留到之后继续累计，荣耀层数上限 2。
     /// </summary>
     public override async Task AfterDamageReceived(
         PlayerChoiceContext choiceContext,
@@ -1141,24 +1090,8 @@ public sealed class DonQuixotePowerDuelTarget : ModPowerTemplate
             return;
         }
 
-        int DonQuixote_round = CombatState?.RoundNumber ?? 0;
-        if (DonQuixote_DamageRound != DonQuixote_round)
-        {
-            DonQuixote_DamageRound = DonQuixote_round;
-            DonQuixote_DamageTaken = 0;
-        }
-
-        if (result.UnblockedDamage > 0)
-        {
-            DonQuixote_DamageTaken += result.UnblockedDamage;
-        }
-
-        if (DonQuixote_EffectRound != DonQuixote_round || DonQuixote_GloryRound == DonQuixote_round)
-        {
-            return;
-        }
-
-        if (DonQuixote_DamageTaken < DonQuixote_GloryDamageThreshold)
+        int DonQuixote_dealt = result.UnblockedDamage;
+        if (DonQuixote_dealt <= 0)
         {
             return;
         }
@@ -1169,25 +1102,40 @@ public sealed class DonQuixotePowerDuelTarget : ModPowerTemplate
             return;
         }
 
-        // 决斗的荣耀层数上限 2，满了就不再给。
+        // 荣耀满了就不再累计：不然攒下的伤害会在层数掉下来时立刻又换一层。
         DonQuixotePowerDuelGlory DonQuixote_glory =
             DonQuixoteBloodMagic.DonQuixote_Find<DonQuixotePowerDuelGlory>(DonQuixote_duelist);
-
-        DonQuixote_GloryRound = DonQuixote_round;
-        if (DonQuixote_glory != null && DonQuixote_glory.Amount >= 2)
+        if (DonQuixote_glory != null && DonQuixote_glory.Amount >= DonQuixote_GloryMax)
         {
+            DonQuixote_DamageTaken = 0;
             return;
         }
 
-        await PowerCmd.Apply<DonQuixotePowerDuelGlory>(
-            choiceContext,
-            DonQuixote_duelist,
-            1m,
-            DonQuixote_duelist,
-            (CardModel)null,
-            false);
+        DonQuixote_DamageTaken += DonQuixote_dealt;
 
-        Info("duel glory +1 (damage " + DonQuixote_DamageTaken + ", round " + DonQuixote_round + ")");
+        Info("duel target took " + DonQuixote_dealt + " -> accumulated " + DonQuixote_DamageTaken);
+
+        while (DonQuixote_DamageTaken >= DonQuixote_GloryDamageThreshold)
+        {
+            DonQuixote_DamageTaken -= DonQuixote_GloryDamageThreshold;
+
+            await PowerCmd.Apply<DonQuixotePowerDuelGlory>(
+                choiceContext,
+                DonQuixote_duelist,
+                1m,
+                DonQuixote_duelist,
+                (CardModel)null,
+                false);
+
+            Info("duel glory +1 (leftover " + DonQuixote_DamageTaken + ")");
+
+            DonQuixote_glory = DonQuixoteBloodMagic.DonQuixote_Find<DonQuixotePowerDuelGlory>(DonQuixote_duelist);
+            if (DonQuixote_glory != null && DonQuixote_glory.Amount >= DonQuixote_GloryMax)
+            {
+                DonQuixote_DamageTaken = 0;
+                break;
+            }
+        }
     }
 }
 

@@ -31,9 +31,15 @@ public sealed class DonQuixoteCharacter
     public override float CastAnimDelay => 0.25f;
 
     /// <summary>
-    /// 结局对建筑师的攻击：老堂只出一次举枪突刺（原版按这份列表的条数拆分伤害段数，空表等于完全不攻击）。
+    /// 结局对建筑师的攻击：老堂连刺三枪（原版按这份列表的条数拆分伤害段数，空表等于完全不攻击）。
+    /// 每一段都会走「举长枪」姿势（见 DonQuixoteArchitectAttack 的 Attack 拦截）。
     /// </summary>
-    public override List<string> GetArchitectAttackVfx() => new List<string> { "vfx/vfx_dramatic_stab" };
+    public override List<string> GetArchitectAttackVfx() => new List<string>
+    {
+        "vfx/vfx_dramatic_stab",
+        "vfx/vfx_flying_slash",
+        "vfx/vfx_dramatic_stab",
+    };
 
     /// <summary>
     /// Borrow the Ironclad combat rig until Don Quixote gets its own spine rig.

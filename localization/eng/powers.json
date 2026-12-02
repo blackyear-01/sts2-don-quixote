@@ -13,7 +13,7 @@
   "DON_QUIXOTE_POWER_BLEED_LAYERS.title": "Bleed Layers",
   "DON_QUIXOTE_POWER_BLEED_LAYERS.description": "Remaining [red]Bleed[/red] layers (shown to the right of the icon; [red]Bleed[/red] is on the left).",
   "DON_QUIXOTE_POWER_DUEL_TARGET.title": "Duel Target",
-  "DON_QUIXOTE_POWER_DUEL_TARGET.description": "Max 1. Final damage dealt to and taken from the applier is increased by 50%; final damage dealt to and taken from anyone else is 0.\nLoses 1 stack at the end of that enemy's turn.\nAfter this unit is affected by an effect, each 100 damage it takes this turn grants the applier 1 [gold]Duel Glory[/gold] (ignores [gold]Artifact[/gold]).",
+  "DON_QUIXOTE_POWER_DUEL_TARGET.description": "Max 1. Final damage dealt to and taken from the applier is increased by 50%; final damage dealt to and taken from anyone else is 0.\nLoses 1 stack at the end of that enemy's turn.\nEach 100 damage this unit takes grants the applier 1 [gold]Duel Glory[/gold] (ignores [gold]Artifact[/gold]).",
   "DON_QUIXOTE_POWER_DUEL_GLORY.title": "Duel Glory",
   "DON_QUIXOTE_POWER_DUEL_GLORY.description": "Max 2 stacks. Loses 1 stack at turn end and grants an extra turn.",
   "DON_QUIXOTE_POWER_KNIGHT_DREAM.title": "A Knight's Dream",
