@@ -69,6 +69,8 @@ POSES = list(zip(DonQuixote_idle_names, DonQuixote_idle_files)) + [
     # 这张图里角色在左边、枪身向右伸出很远，所以对齐用下面的 char_region 覆盖，
     # 只按角色本人的包围盒算锚点和缩放，枪身自然向右（敌人方向）伸展。
     ("lance", "lance_pose.png"),
+    # 闪避姿势：死亡时用（`资源\人物\wiki\8390-Evade.png`，见下面的 mirrored_poses）。
+    ("evade", "evade.png"),
 ]
 
 # ---- 重击立绘：举手蓄力 -> 挥手投出 ------------------------------------
@@ -214,8 +216,10 @@ def pose_transform(name, img):
 
 
 # The attack frames are used exactly as authored, including their facing
-# direction: no mirroring, no flipping.  Empty set = no mirrored poses.
-DonQuixote_mirrored_poses = set()
+# direction: no mirroring, no flipping.
+#
+# 闪避姿势例外：原画朝左，游戏里敌人在右边，所以水平反转后再用（死亡向左甩出）。
+DonQuixote_mirrored_poses = {"evade"}
 
 DonQuixote_skin_attachments = {}
 
@@ -400,6 +404,42 @@ def make_dead():
     }
 
 
+# 死亡用的闪避姿势要一直保持到整个人被甩出画面（C# 侧 DonQuixoteDeathSlide 用同一段时长）。
+DonQuixote_evade_end = 1.2
+
+
+def make_evade():
+    """闪避姿势：死亡时播这一段（原画已由 mirrored_poses 水平反转）。
+
+    单帧姿势保持到 1.2s，期间 C# 侧按 Valencina 的两段三次方曲线把人往左甩出画面。
+    """
+    return {
+        "slots": {
+            "body_slot": {
+                "attachment": [
+                    attachment_timeline("evade", 0.0),
+                    # 同名 key 撑住时长，否则动画在这种单帧写法下会立刻结束。
+                    attachment_timeline("evade", DonQuixote_evade_end),
+                ]
+            }
+        },
+        "bones": {
+            "body": {
+                "translate": [
+                    {"time": 0.0, "x": 0, "y": 0},
+                    {"time": 0.12, "x": -12, "y": -4},
+                    {"time": DonQuixote_evade_end, "x": -20, "y": -6},
+                ],
+                "rotate": [
+                    {"time": 0.0, "angle": 0},
+                    {"time": 0.12, "angle": 5},
+                    {"time": DonQuixote_evade_end, "angle": 7},
+                ],
+            }
+        },
+    }
+
+
 def make_idle():
     """Breathing loop: swap one attachment per source gif frame.
 
@@ -437,6 +477,8 @@ for name in ("Cast", "cast"):
     DonQuixote_animations[name] = make_cast()
 for name in ("Dead", "dead", "die"):
     DonQuixote_animations[name] = make_dead()
+for name in ("Evade", "evade"):
+    DonQuixote_animations[name] = make_evade()
 for name in ("Revive", "revive"):
     DonQuixote_animations[name] = make_idle()
 for name in ("Defend", "defend"):

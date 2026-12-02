@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Godot;
+using MegaCrit.Sts2.Core.Animation;
 using MegaCrit.Sts2.Core.Entities.Characters;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using STS2RitsuLib.Interop.AutoRegistration;
@@ -39,6 +40,19 @@ public sealed class DonQuixoteCharacter
         "vfx/vfx_dramatic_stab",
         "vfx/vfx_flying_slash",
         "vfx/vfx_dramatic_stab",
+    };
+
+    /// <summary>
+    /// 在原版的 Idle / Attack / Hit / Cast / PowerUp 之外，加一个「Evade」触发器：
+    /// 死亡时改播骨架里的 evade 姿势（闪避，原画水平反转），再由 DonQuixoteDeathSlide 往左甩出画面。
+    /// </summary>
+    protected override List<(AnimState, string)> AnimationStates => new List<(AnimState, string)>
+    {
+        (new AnimState("cast"), "Cast"),
+        (new AnimState("attack"), "Attack"),
+        (new AnimState("hurt"), "Hit"),
+        (new AnimState("cast"), "PowerUp"),
+        (new AnimState("evade"), "Evade"),
     };
 
     /// <summary>
