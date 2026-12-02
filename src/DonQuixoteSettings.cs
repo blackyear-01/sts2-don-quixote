@@ -56,6 +56,12 @@ public sealed class DonQuixoteSettings
     /// 场地卡获取门槛：消耗血宴总数每满 N 点，初始遗物发一张「幸福笑容如鲜花般绽放之地」（100-1000）。
     /// </summary>
     public int StageCardThreshold { get; set; } = 325;
+
+    /// <summary>
+    /// 摇曳【血魔】视为特殊防御，默认关闭。
+    /// 开启后受敏捷与防御类附魔影响、获得时立即给等量护盾，结算时机改为我方回合开始时。
+    /// </summary>
+    public bool EnableWaveringAsDefense { get; set; }
 }
 
 /// <summary>
@@ -148,6 +154,13 @@ public static class DonQuixoteSettingsPage
         static s => s.StageCardThreshold,
         static (s, v) => s.StageCardThreshold = v);
 
+    private static readonly ModSettingsValueBinding<DonQuixoteSettings, bool> DonQuixote_WaveringDefenseBinding = new(
+        DonQuixoteModEntry.DonQuixote_ModId,
+        DonQuixote_DataKey,
+        SaveScope.Global,
+        static s => s.EnableWaveringAsDefense,
+        static (s, v) => s.EnableWaveringAsDefense = v);
+
     /// <summary>
     /// 当前是否启用第四层；读取失败时按默认（开启）处理。
     /// </summary>
@@ -224,6 +237,11 @@ public static class DonQuixoteSettingsPage
             }
         }
     }
+
+    /// <summary>
+    /// 是否把摇曳【血魔】当作特殊防御结算；读取失败时按默认（关闭）处理。
+    /// </summary>
+    public static bool DonQuixote_WaveringAsDefense => DonQuixote_ReadBool(DonQuixote_WaveringDefenseBinding, false);
 
     private static bool DonQuixote_ReadBool(
         ModSettingsValueBinding<DonQuixoteSettings, bool> DonQuixote_binding,
@@ -306,7 +324,12 @@ public static class DonQuixoteSettingsPage
                         "corruption",
                         ModSettingsText.Literal("启用堕落值机制"),
                         DonQuixote_CorruptionBinding,
-                        ModSettingsText.Literal("关闭后堕落卡牌将不再能通过转化获取，只能通过卡牌奖励获取")))
+                        ModSettingsText.Literal("关闭后堕落卡牌将不再能通过转化获取，只能通过卡牌奖励获取"))
+                    .AddToggle(
+                        "wavering_as_defense",
+                        ModSettingsText.Literal("摇曳【血魔】视为特殊防御"),
+                        DonQuixote_WaveringDefenseBinding,
+                        ModSettingsText.Literal("开启后摇曳【血魔】将会受到与防御相关的附魔和敏捷影响，且获得时直接等量的护盾值，触发时机更改为我方回合开始时")))
                 .AddSection("cards", section => section
                     .WithTitle(ModSettingsText.Literal("卡牌"))
                     .AddToggle(

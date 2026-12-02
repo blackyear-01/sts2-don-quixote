@@ -331,6 +331,9 @@ public sealed class DonQuixotePowerHappySmileLand : ModPowerTemplate
                 null,
                 false);
 
+            // 「视为特殊防御」：回合开始补的摇曳也要给盾；和摇曳自身的回合开始结算同一回合只给一次。
+            await DonQuixoteWaveringDefense.DonQuixote_GrantTurnStartBlock(DonQuixote_ally);
+
             await DonQuixoteStageRules.DonQuixote_ClearDebuffs(DonQuixote_ctx, DonQuixote_ally);
         }
 

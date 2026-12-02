@@ -624,6 +624,12 @@ internal static class DonQuixoteBloodMagic
         await PowerCmd.Apply<DonQuixotePowerWavering>(
             DonQuixote_ctx, DonQuixote_donQuixote, DonQuixote_amount, DonQuixote_donQuixote, DonQuixote_source, false);
 
+        // 「视为特殊防御」：获得时立刻给等量护盾（吃敏捷与防御附魔）。
+        if (DonQuixoteSettingsPage.DonQuixote_WaveringAsDefense)
+        {
+            await DonQuixoteWaveringDefense.DonQuixote_GrantBlock(DonQuixote_donQuixote, DonQuixote_amount);
+        }
+
         if (DonQuixote_Find<DonQuixotePowerResponsibility>(DonQuixote_donQuixote) == null)
         {
             return;
@@ -640,6 +646,12 @@ internal static class DonQuixoteBloodMagic
                 DonQuixote_donQuixote,
                 DonQuixote_source,
                 false);
+
+            if (DonQuixoteSettingsPage.DonQuixote_WaveringAsDefense)
+            {
+                await DonQuixoteWaveringDefense.DonQuixote_GrantBlock(
+                    DonQuixote_followers[DonQuixote_i], DonQuixote_share);
+            }
         }
 
         if (DonQuixote_followers.Count > 0)

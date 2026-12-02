@@ -7,6 +7,7 @@
   "DON_QUIXOTE_POWER_BLOOD_IMPULSE.description": "每5层施加[red]流血[/red]额外+1层层数，每1层使施加[red]流血[/red]的卡额外+1强度、伤害+1%。",
   "DON_QUIXOTE_POWER_WAVERING.title": "摇曳【血魔】",
   "DON_QUIXOTE_POWER_WAVERING.description": "回合结束时获得等量的护盾，下一回合开始时失去1/2层数（向上取整）。",
+  "DON_QUIXOTE_POWER_WAVERING.description_defense": "视为特殊防御：受[gold]敏捷[/gold]与防御相关的附魔影响。\n获得时立即获得等量的护盾。\n我方回合开始时获得等量的护盾，然后失去1/2层数（向上取整）。",
   "DON_QUIXOTE_POWER_BLEED.title": "流血",
   "DON_QUIXOTE_POWER_BLEED.description": "敌方行动时，受到{Amount}点伤害，并降低1层。",
   "DON_QUIXOTE_POWER_BLEED_LAYERS.title": "流血层数",

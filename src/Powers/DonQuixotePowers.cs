@@ -144,6 +144,8 @@ public sealed class DonQuixotePowerBloodImpulse : ModPowerTemplate
 
 /// <summary>
 /// 摇曳[血魔]：回合结束时获得等量护盾，下回合开始失去一半层数（向上取整）。
+/// 开启「摇曳【血魔】视为特殊防御」后改为：获得时立刻给等量护盾（吃敏捷与防御附魔），
+/// 并且护盾在我方回合开始时结算。
 /// </summary>
 public sealed class DonQuixotePowerWavering : ModPowerTemplate
 {
@@ -155,6 +157,22 @@ public sealed class DonQuixotePowerWavering : ModPowerTemplate
 
     public override string CustomBigIconPath => "res://DonQuixote/images/powers/wavering_big.png";
 
+    /// <summary>
+    /// 开启「视为特殊防御」时，状态说明换成另一套文案。
+    /// </summary>
+    public override LocString Description
+    {
+        get
+        {
+            if (!DonQuixoteSettingsPage.DonQuixote_WaveringAsDefense)
+            {
+                return base.Description;
+            }
+
+            return LocString.GetIfExists("powers", Id.Entry + ".description_defense") ?? base.Description;
+        }
+    }
+
     public override async Task BeforeSideTurnEnd(
         PlayerChoiceContext choiceContext,
         CombatSide side,
@@ -165,22 +183,19 @@ public sealed class DonQuixotePowerWavering : ModPowerTemplate
             return;
         }
 
+        // 「视为特殊防御」后护盾改到我方回合开始结算，回合结束不再给。
+        if (DonQuixoteSettingsPage.DonQuixote_WaveringAsDefense)
+        {
+            return;
+        }
+
         int DonQuixote_block = Amount;
         if (DonQuixote_block <= 0)
         {
             return;
         }
 
-        // 摇曳【血魔】的护盾按裸值结算：不经过敏捷、脆弱或任何其它修正。
-        DonQuixoteBloodMagic.DonQuixote_RawBlockGain = true;
-        try
-        {
-            await CreatureCmd.GainBlock(Owner, DonQuixote_block, ValueProp.Move, null, false);
-        }
-        finally
-        {
-            DonQuixoteBloodMagic.DonQuixote_RawBlockGain = false;
-        }
+        await DonQuixoteWaveringDefense.DonQuixote_GrantBlock(Owner, DonQuixote_block);
     }
 
     // 联机安全：会改层数的回合开始效果必须走 AfterSideTurnStart。
@@ -198,6 +213,9 @@ public sealed class DonQuixotePowerWavering : ModPowerTemplate
         {
             return;
         }
+
+        // 「视为特殊防御」：我方回合开始时按当前层数给护盾（此时护盾已被清空过，给完能吃到敌方回合）。
+        await DonQuixoteWaveringDefense.DonQuixote_GrantTurnStartBlock(Owner);
 
         int DonQuixote_before = Amount;
         if (DonQuixote_before <= 0)

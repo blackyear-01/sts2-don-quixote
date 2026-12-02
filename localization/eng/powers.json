@@ -7,6 +7,7 @@
   "DON_QUIXOTE_POWER_BLOOD_IMPULSE.description": "Every 5 stacks applies 1 additional [red]Bleed[/red] layer when you apply [red]Bleed[/red]. Each stack applies 1 additional [red]Bleed[/red] and increases damage dealt by 1%.",
   "DON_QUIXOTE_POWER_WAVERING.title": "Shimmering【Bloodfiend】",
   "DON_QUIXOTE_POWER_WAVERING.description": "At the end of your turn, gain Block equal to its stacks. At the start of your next turn, lose half of its stacks (rounded up).",
+  "DON_QUIXOTE_POWER_WAVERING.description_defense": "Counts as special Block: affected by [gold]Dexterity[/gold] and defense-related enchantments.\nGain an equal amount of Block when gained.\nAt the start of your turn, gain Block equal to its stacks, then lose half of its stacks (rounded up).",
   "DON_QUIXOTE_POWER_BLEED.title": "Bleed",
   "DON_QUIXOTE_POWER_BLEED.description": "When the enemy acts, it takes {Amount} damage and loses 1 layer.",
   "DON_QUIXOTE_POWER_BLEED_LAYERS.title": "Bleed Layers",
