@@ -35,12 +35,18 @@ public sealed class DonQuixoteCharacter
     /// 结局对建筑师的攻击：老堂连刺三枪（原版按这份列表的条数拆分伤害段数，空表等于完全不攻击）。
     /// 每一段都会走「举长枪」姿势（见 DonQuixoteArchitectAttack 的 Attack 拦截）。
     /// </summary>
-    public override List<string> GetArchitectAttackVfx() => new List<string>
+    public override List<string> GetArchitectAttackVfx()
     {
-        "vfx/vfx_dramatic_stab",
-        "vfx/vfx_flying_slash",
-        "vfx/vfx_dramatic_stab",
-    };
+        DonQuixoteModEntry.DonQuixote_Logger?.Info(
+            "[DonQuixote] architect attack vfx requested: 3 parts", 0);
+
+        return new List<string>
+        {
+            "vfx/vfx_dramatic_stab",
+            "vfx/vfx_flying_slash",
+            "vfx/vfx_dramatic_stab",
+        };
+    }
 
     /// <summary>
     /// 在原版的 Idle / Attack / Hit / Cast / PowerUp 之外，加一个「Evade」触发器：
