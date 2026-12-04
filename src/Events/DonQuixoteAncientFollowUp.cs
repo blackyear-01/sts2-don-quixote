@@ -106,6 +106,37 @@ internal static class DonQuixoteAncientFollowUp
     }
 
     /// <summary>
+    /// 手动重演（控制台 dq_event）：忽略 run 存档里的「已演过」记录。
+    /// </summary>
+    public static bool DonQuixote_ForceShow(int DonQuixote_act)
+    {
+        if (DonQuixote_EntryForAct(DonQuixote_act) == null)
+        {
+            return false;
+        }
+
+        RunState DonQuixote_run = DonQuixoteRunSettingsSync.DonQuixote_TryGetRunState();
+        if (DonQuixote_run == null)
+        {
+            return false;
+        }
+
+        Player DonQuixote_owner = MegaCrit.Sts2.Core.Context.LocalContext.GetMe(DonQuixote_run);
+        if (DonQuixote_owner == null)
+        {
+            return false;
+        }
+
+        DonQuixote_ShownEvent = null;
+        DonQuixote_QueueAct(DonQuixote_owner, DonQuixote_act);
+        _ = DonQuixote_LaunchPendingWhenReady();
+
+        DonQuixoteModEntry.DonQuixote_Logger?.Info(
+            "[DonQuixote] follow-up forced: act " + DonQuixote_act, 0);
+        return true;
+    }
+
+    /// <summary>
     /// 是否有待播放的后续事件（不清空）。
     /// </summary>
     public static bool DonQuixote_HasPending()
@@ -504,10 +535,39 @@ internal static class DonQuixoteAncientFollowUp
 
         DonQuixote_ShownEvent = DonQuixote_local;
 
-        if (DonQuixote_CanWriteRunData())
+        NRun.Instance?.SetCurrentRoom(DonQuixote_room);
+        DonQuixoteModEntry.DonQuixote_Logger?.Info(
+            "[DonQuixote] follow-up event shown: " + DonQuixote_local.Id.Entry, 0);
+
+        // 只有房间真的留在舞台上才算「演过了」。读档时游戏可能紧接着把先古房恢复回来，
+        // 我们刚开的房间会被顶掉 —— 那种情况下不能记账，否则事件就永久丢了。
+        _ = DonQuixote_ConfirmShownAsync(DonQuixote_room, DonQuixote_owner, DonQuixote_entry);
+        return true;
+    }
+
+    private static async Task DonQuixote_ConfirmShownAsync(
+        NEventRoom DonQuixote_room,
+        Player DonQuixote_owner,
+        string DonQuixote_entry)
+    {
+        try
         {
+            await Task.Delay(700);
+
+            if (!GodotObject.IsInstanceValid(DonQuixote_room) || !DonQuixote_room.IsInsideTree())
+            {
+                DonQuixoteModEntry.DonQuixote_Logger?.Warn(
+                    "[DonQuixote] follow-up room was replaced, keeping it pending: " + DonQuixote_entry, 0);
+                return;
+            }
+
+            if (!DonQuixote_CanWriteRunData())
+            {
+                return;
+            }
+
             DonQuixoteFollowUpStore.DonQuixote_Modify(
-                DonQuixote_owner.RunState as RunState,
+                DonQuixote_owner?.RunState as RunState,
                 DonQuixote_state =>
                 {
                     DonQuixote_state.PendingAct = -1;
@@ -516,11 +576,11 @@ internal static class DonQuixoteAncientFollowUp
                         DonQuixoteFollowUpStore.DonQuixote_ActOfEntry(DonQuixote_entry));
                 });
         }
-
-        NRun.Instance?.SetCurrentRoom(DonQuixote_room);
-        DonQuixoteModEntry.DonQuixote_Logger?.Info(
-            "[DonQuixote] follow-up event shown: " + DonQuixote_local.Id.Entry, 0);
-        return true;
+        catch (Exception DonQuixote_Exception)
+        {
+            DonQuixoteModEntry.DonQuixote_Logger?.Warn(
+                "[DonQuixote] follow-up confirm failed: " + DonQuixote_Exception.Message, 0);
+        }
     }
 
     /// <summary>

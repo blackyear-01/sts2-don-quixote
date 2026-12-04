@@ -516,6 +516,7 @@ internal static class DonQuixoteConsoleCommandPatch
         typeof(DonQuixoteHeartConsoleCmd),
         typeof(DonQuixoteStatusConsoleCmd),
         typeof(DonQuixoteCardConsoleCmd),
+        typeof(DonQuixoteEventConsoleCmd),
         };
 
         __result = DonQuixote_types;
@@ -691,6 +692,46 @@ public sealed class DonQuixoteStatusConsoleCmd : AbstractConsoleCmd
 
         DonQuixoteModEntry.DonQuixote_Logger?.Info("[DonQuixote] status " + DonQuixote_text, 0);
         return new CmdResult(true, DonQuixote_text);
+    }
+}
+
+/// <summary>
+/// 控制台命令：dq_event &lt;ash|dream|duel&gt; — 强制重演某层的先古后续事件（忽略「已演过」记录）。
+/// </summary>
+public sealed class DonQuixoteEventConsoleCmd : AbstractConsoleCmd
+{
+    public override string CmdName => "dq_event";
+
+    public override string Args => "<ash|dream|duel>";
+
+    public override string Description => "Force-replay Don Quixote's ancient follow-up event (act 0/1/2).";
+
+    public override bool IsNetworked => false;
+
+    public override CmdResult Process(Player issuingPlayer, string[] args)
+    {
+        if (args.Length == 0)
+        {
+            return new CmdResult(false, "usage: dq_event <ash|dream|duel>");
+        }
+
+        int DonQuixote_act = args[0].ToLowerInvariant() switch
+        {
+            "ash" or "0" => 0,
+            "dream" or "1" => 1,
+            "duel" or "2" => 2,
+            _ => -1,
+        };
+
+        if (DonQuixote_act < 0)
+        {
+            return new CmdResult(false, "unknown event '" + args[0] + "' (ash|dream|duel)");
+        }
+
+        bool DonQuixote_ok = Events.DonQuixoteAncientFollowUp.DonQuixote_ForceShow(DonQuixote_act);
+        return new CmdResult(
+            DonQuixote_ok,
+            DonQuixote_ok ? "opening follow-up event act " + DonQuixote_act : "could not open (no run?)");
     }
 }
 
