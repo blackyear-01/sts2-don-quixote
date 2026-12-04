@@ -228,6 +228,13 @@ internal static class DonQuixoteBloodMagic
         }
 
         DonQuixote_RefreshBleedDisplay(DonQuixote_target);
+
+        // 留一条账：这张牌实际把强度 / 层数改到了多少，方便核对「压层后其他牌还能正常改层数」。
+        DonQuixoteModEntry.DonQuixote_Logger?.Info(
+            "[DonQuixote] bleed apply +" + DonQuixote_strength + "/+" + DonQuixote_layers
+            + " -> strength " + DonQuixote_BleedStrength(DonQuixote_target)
+            + " layers " + DonQuixote_BleedLayers(DonQuixote_target)
+            + " (" + (DonQuixote_source?.Id.Entry ?? "-") + ")", 0);
     }
 
     /// <summary>
@@ -240,6 +247,37 @@ internal static class DonQuixoteBloodMagic
         {
             DonQuixote_bleed.DonQuixote_RefreshAmountDisplay();
         }
+    }
+
+    /// <summary>
+    /// 把流血层数压到 <paramref name="DonQuixote_keep"/> 层。
+    /// 只压这一次（贯穿这种「打完后把层数压到 1 层」的结算），
+    /// 之后其他牌照常加层 / 减层，不做任何持续夹层。
+    /// </summary>
+    public static void DonQuixote_CompressBleedLayers(
+        Creature DonQuixote_target,
+        int DonQuixote_keep,
+        string DonQuixote_source)
+    {
+        DonQuixotePowerBleedLayers DonQuixote_layersPower =
+            DonQuixote_Find<DonQuixotePowerBleedLayers>(DonQuixote_target);
+        if (DonQuixote_layersPower == null || DonQuixote_layersPower.Amount <= DonQuixote_keep)
+        {
+            return;
+        }
+
+        int DonQuixote_before = DonQuixote_layersPower.Amount;
+
+        // 直接写数值：走 ModifyAmount 会被「施加层数」的加减层修正插手，结果可能只掉 1 层。
+        DonQuixote_layersPower.SetAmount(DonQuixote_keep, false);
+
+        // 层数存在这条隐藏状态上，图标右侧主数字是流血能力画的，得手动刷一次。
+        DonQuixote_RefreshBleedDisplay(DonQuixote_target);
+
+        DonQuixoteModEntry.DonQuixote_Logger?.Info(
+            "[DonQuixote] bleed layers compressed " + DonQuixote_before
+            + " -> " + DonQuixote_BleedLayers(DonQuixote_target)
+            + " (" + DonQuixote_source + ")", 0);
     }
 
     /// <summary>

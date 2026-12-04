@@ -623,26 +623,10 @@ public sealed class DonQuixoteHardBloodPierce : ModCardTemplate
         }
 
         // 然后把层数压到 1 层（保留强度），和卡面的「把层数压到1层」对上。
-        // 直接 SetAmount：走 ModifyAmount 会被各种加/减层修正插手，结果可能只掉 1 层。
-        DonQuixotePowerBleedLayers DonQuixote_layersPower =
-            DonQuixoteBloodMagic.DonQuixote_Find<DonQuixotePowerBleedLayers>(DonQuixote_target);
-        if (DonQuixote_layersPower != null && DonQuixote_layersPower.Amount > DonQuixote_KeepLayers)
-        {
-            int DonQuixote_before = DonQuixote_layersPower.Amount;
-            DonQuixote_layersPower.SetAmount(DonQuixote_KeepLayers, false);
-
-            // 被 hook 改回来时再压一次（SetAmount 会触发 PowerModified，个别 power 会加回去）。
-            if (DonQuixote_layersPower.Amount > DonQuixote_KeepLayers)
-            {
-                DonQuixote_layersPower.SetAmount(DonQuixote_KeepLayers, true);
-            }
-
-            DonQuixoteModEntry.DonQuixote_Logger?.Info(
-                "[DonQuixote] pierce compress layers " + DonQuixote_before
-                + " -> " + DonQuixote_layersPower.Amount
-                + " (reported " + DonQuixoteBloodMagic.DonQuixote_BleedLayers(DonQuixote_target) + ")",
-                0);
-        }
+        // 这是一次性结算：只影响这张牌打完时的层数，之后其他牌照常加层 / 减层，
+        // 这里不做任何「锁在 1 层」的处理。
+        DonQuixoteBloodMagic.DonQuixote_CompressBleedLayers(
+            DonQuixote_target, DonQuixote_KeepLayers, "hard_blood_pierce");
     }
 
     /// <summary>
