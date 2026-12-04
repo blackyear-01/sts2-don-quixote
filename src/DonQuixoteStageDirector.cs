@@ -63,7 +63,10 @@ internal static class DonQuixoteStageDirector
 
     private static bool DonQuixote_Ducked;
 
-    private static float DonQuixote_SavedBgmVolume = 1f;
+    /// <summary>
+    /// 闸门里本演出的号（和巴里战 BGM 共用一把闸门，见 <see cref="DonQuixoteBgmGate"/>）。
+    /// </summary>
+    private const string DonQuixote_GateHolder = "stage_music";
 
     private static SceneTree? DonQuixote_Tree;
 
@@ -143,6 +146,17 @@ internal static class DonQuixoteStageDirector
         DonQuixote_Unduck();
         DonQuixoteWhiteMoonBackdrop.DonQuixote_Resume();
     }
+
+    /// <summary>
+    /// 当前正在展示的舞台（空串表示没有舞台）。给「让位」判定用：舞台在演时巴里战 BGM 要停手。
+    /// </summary>
+    public static string DonQuixote_ShownStage => DonQuixote_Shown;
+
+    /// <summary>
+    /// 场地卡的曲子是否正在放（有舞台在演、曲子在播）。巴里战 BGM 靠它判断要不要让位。
+    /// </summary>
+    public static bool DonQuixote_StageMusicActive =>
+        !string.IsNullOrEmpty(DonQuixote_Shown) && DonQuixote_Requests.Count > 0;
 
     /// <summary>
     /// 自检探针。
@@ -550,6 +564,9 @@ internal static class DonQuixoteStageDirector
                 }
             }));
         }
+
+        // 场地收场：巴里战 BGM 接回来（只在这一场本来就该放的时候才有效）。
+        DonQuixoteBarryMusic.DonQuixote_Resume();
     }
 
     private static void DonQuixote_PlayMusic(string DonQuixote_Stage, NCombatRoom DonQuixote_Room)
@@ -585,6 +602,9 @@ internal static class DonQuixoteStageDirector
             DonQuixote_Room.AddChild(DonQuixote_Player);
             DonQuixote_Player.Play();
             DonQuixote_Music = DonQuixote_Player;
+
+            // 场地卡的曲子优先级高于巴里战 BGM：开播即让它让位（暂停，保留位置）。
+            DonQuixoteBarryMusic.DonQuixote_Suspend();
         }
         catch (Exception DonQuixote_Exception)
         {
@@ -613,7 +633,7 @@ internal static class DonQuixoteStageDirector
     }
 
     /// <summary>
-    /// 把游戏自己的 BGM 压低到 0（不是停播）：还原时只要把音量写回去就行。
+    /// 把游戏自己的 BGM 压到 0（不是停播）：走共用闸门，和巴里战 BGM 互不顶掉。
     /// </summary>
     private static void DonQuixote_Duck()
     {
@@ -622,17 +642,8 @@ internal static class DonQuixoteStageDirector
             return;
         }
 
-        DonQuixote_SavedBgmVolume = DonQuixote_BgmVolume();
-        try
-        {
-            NAudioManager.Instance?.SetBgmVol(0f);
-            DonQuixote_Ducked = true;
-        }
-        catch (Exception DonQuixote_Exception)
-        {
-            DonQuixoteModEntry.DonQuixote_Logger?.Warn(
-                $"[DonQuixote] stage bgm duck failed: {DonQuixote_Exception.Message}", 0);
-        }
+        DonQuixoteBgmGate.DonQuixote_Acquire(DonQuixote_GateHolder);
+        DonQuixote_Ducked = true;
     }
 
     private static void DonQuixote_Unduck()
@@ -642,15 +653,8 @@ internal static class DonQuixoteStageDirector
             return;
         }
 
-        try
-        {
-            NAudioManager.Instance?.SetBgmVol(DonQuixote_SavedBgmVolume <= 0f ? 1f : DonQuixote_SavedBgmVolume);
-        }
-        catch (Exception)
-        {
-        }
-
         DonQuixote_Ducked = false;
+        DonQuixoteBgmGate.DonQuixote_Release(DonQuixote_GateHolder);
     }
 
     private static string DonQuixote_BackgroundPath(string DonQuixote_Stage)
