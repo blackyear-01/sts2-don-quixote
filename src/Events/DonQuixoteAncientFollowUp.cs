@@ -72,11 +72,36 @@ internal static class DonQuixoteAncientFollowUp
     /// </summary>
     public static void DonQuixote_Queue(AncientEventModel DonQuixote_host, int DonQuixote_actIndex)
     {
-        DonQuixote_PendingOwner = DonQuixote_host?.Owner;
+        DonQuixote_QueueAct(DonQuixote_host?.Owner, DonQuixote_actIndex);
+    }
+
+    /// <summary>
+    /// 排队（也用于读档后补演）。同时把「欠一个事件」写进 run 存档，
+    /// 免得玩家在事件真正打开前退出游戏就永久丢失。
+    /// </summary>
+    public static void DonQuixote_QueueAct(Player DonQuixote_owner, int DonQuixote_actIndex)
+    {
+        DonQuixote_PendingOwner = DonQuixote_owner;
         DonQuixote_PendingEntry = DonQuixote_EntryForAct(DonQuixote_actIndex);
 
+        if (DonQuixote_actIndex >= 0 && DonQuixoteAncientFollowUp.DonQuixote_CanWriteRunData())
+        {
+            DonQuixoteFollowUpStore.DonQuixote_Modify(
+                DonQuixote_owner?.RunState as RunState,
+                DonQuixote_state => DonQuixote_state.PendingAct = DonQuixote_actIndex);
+        }
+
         DonQuixoteModEntry.DonQuixote_Logger?.Info(
-            "[DonQuixote] ancient follow-up queued: " + DonQuixote_PendingEntry, 0);
+            "[DonQuixote] ancient follow-up queued: " + DonQuixote_PendingEntry
+            + " act=" + DonQuixote_actIndex, 0);
+    }
+
+    /// <summary>
+    /// 只有主机（含单机）写 run 数据，客机只读，避免两端各写一份分叉。
+    /// </summary>
+    private static bool DonQuixote_CanWriteRunData()
+    {
+        return RunManager.Instance?.NetService?.Type != NetGameType.Client;
     }
 
     /// <summary>
@@ -437,6 +462,20 @@ internal static class DonQuixoteAncientFollowUp
         }
 
         DonQuixote_ShownEvent = DonQuixote_local;
+
+        if (DonQuixote_CanWriteRunData())
+        {
+            DonQuixoteFollowUpStore.DonQuixote_Modify(
+                DonQuixote_owner.RunState as RunState,
+                DonQuixote_state =>
+                {
+                    DonQuixote_state.PendingAct = -1;
+                    DonQuixoteFollowUpStore.DonQuixote_MarkShown(
+                        DonQuixote_state,
+                        DonQuixoteFollowUpStore.DonQuixote_ActOfEntry(DonQuixote_entry));
+                });
+        }
+
         NRun.Instance?.SetCurrentRoom(DonQuixote_room);
         DonQuixoteModEntry.DonQuixote_Logger?.Info(
             "[DonQuixote] follow-up event shown: " + DonQuixote_local.Id.Entry, 0);
@@ -679,6 +718,27 @@ internal static class DonQuixoteEventPoolFilterPatch
         {
             DonQuixoteModEntry.DonQuixote_Logger?.Warn(
                 "[DonQuixote] event pool filter failed: " + DonQuixote_Exception.Message, 0);
+        }
+    }
+}
+
+/// <summary>
+/// 回到地图时检查：本层还欠一个先古后续事件（读档/重进游戏后），就补演一次。
+/// </summary>
+[HarmonyPatch(typeof(MegaCrit.Sts2.Core.Nodes.Screens.Map.NMapScreen), "_Ready")]
+internal static class DonQuixoteFollowUpResumePatch
+{
+    private static void Postfix()
+    {
+        try
+        {
+            DonQuixoteFollowUpStore.DonQuixote_TryResume(
+                DonQuixoteRunSettingsSync.DonQuixote_TryGetRunState());
+        }
+        catch (Exception DonQuixote_Exception)
+        {
+            DonQuixoteModEntry.DonQuixote_Logger?.Warn(
+                "[DonQuixote] follow-up resume failed: " + DonQuixote_Exception.Message, 0);
         }
     }
 }

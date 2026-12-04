@@ -627,13 +627,28 @@ public sealed class DonQuixoteHardBloodPierce : ModCardTemplate
             DonQuixoteBloodMagic.DonQuixote_Find<DonQuixotePowerBleedLayers>(DonQuixote_target);
         if (DonQuixote_layersPower != null && DonQuixote_layersPower.Amount > DonQuixote_KeepLayers)
         {
+            int DonQuixote_before = DonQuixote_layersPower.Amount;
+
+            // applier 传 null：走「施加给敌方层数」的加层修正会把负数吃掉，
+            // 这张牌要的是单纯压层，不是一次「施加」。
             await PowerCmd.ModifyAmount(
                 DonQuixote_ctx,
                 DonQuixote_layersPower,
-                -(DonQuixote_layersPower.Amount - DonQuixote_KeepLayers),
-                Owner.Creature,
+                -(DonQuixote_before - DonQuixote_KeepLayers),
+                null,
                 this,
-                true);
+                false);
+
+            // 兜底：万一某个 hook 把这次扣减修正掉了，直接落到 1 层。
+            if (DonQuixote_layersPower.Amount > DonQuixote_KeepLayers)
+            {
+                DonQuixote_layersPower.SetAmount(DonQuixote_KeepLayers, false);
+            }
+
+            DonQuixoteModEntry.DonQuixote_Logger?.Info(
+                "[DonQuixote] pierce compress layers " + DonQuixote_before
+                + " -> " + DonQuixoteBloodMagic.DonQuixote_BleedLayers(DonQuixote_target),
+                0);
         }
     }
 

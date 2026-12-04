@@ -164,32 +164,44 @@ public static class DonQuixoteSettingsPage
     /// <summary>
     /// 当前是否启用第四层；读取失败时按默认（开启）处理。
     /// </summary>
-    public static bool DonQuixote_RailEnabled => DonQuixote_ReadBool(DonQuixote_RailBinding, true);
+    public static bool DonQuixote_RailEnabled =>
+        DonQuixoteRunSettingsSync.DonQuixote_Current?.RefractionRail
+        ?? DonQuixote_ReadBool(DonQuixote_RailBinding, true);
 
     /// <summary>
     /// 当前是否启用堕落值机制（关闭后手牌不再被转化）；读取失败时按默认（开启）处理。
     /// </summary>
-    public static bool DonQuixote_CorruptionEnabled => DonQuixote_ReadBool(DonQuixote_CorruptionBinding, true);
+    public static bool DonQuixote_CorruptionEnabled =>
+        DonQuixoteRunSettingsSync.DonQuixote_Current?.Corruption
+        ?? DonQuixote_ReadBool(DonQuixote_CorruptionBinding, true);
 
     /// <summary>
     /// 单人游戏里非堂吉诃德角色是否仍经历本模组特殊事件；读取失败时按默认（开启）处理。
     /// </summary>
-    public static bool DonQuixote_ForeignEventsEnabled => DonQuixote_ReadBool(DonQuixote_ForeignEventsBinding, true);
+    public static bool DonQuixote_ForeignEventsEnabled =>
+        DonQuixoteRunSettingsSync.DonQuixote_Current?.ForeignEvents
+        ?? DonQuixote_ReadBool(DonQuixote_ForeignEventsBinding, true);
 
     /// <summary>
     /// 流血伤害是否穿透防御与限伤；读取失败时按默认（开启）处理。
     /// </summary>
-    public static bool DonQuixote_BleedEnhanced => DonQuixote_ReadBool(DonQuixote_BleedEnhancementBinding, true);
+    public static bool DonQuixote_BleedEnhanced =>
+        DonQuixoteRunSettingsSync.DonQuixote_Current?.BleedEnhancement
+        ?? DonQuixote_ReadBool(DonQuixote_BleedEnhancementBinding, true);
 
     /// <summary>
     /// 流血强度 / 层数是否无上限；读取失败时按默认（开启）处理。
     /// </summary>
-    public static bool DonQuixote_BleedUncapped => DonQuixote_ReadBool(DonQuixote_BleedUncappedBinding, true);
+    public static bool DonQuixote_BleedUncapped =>
+        DonQuixoteRunSettingsSync.DonQuixote_Current?.BleedUncapped
+        ?? DonQuixote_ReadBool(DonQuixote_BleedUncappedBinding, true);
 
     /// <summary>
     /// 是否启用单回合血宴获取限制；读取失败时按默认（关闭）处理。
     /// </summary>
-    public static bool DonQuixote_FeastTurnLimitEnabled => DonQuixote_ReadBool(DonQuixote_FeastTurnLimitBinding, false);
+    public static bool DonQuixote_FeastTurnLimitEnabled =>
+        DonQuixoteRunSettingsSync.DonQuixote_Current?.FeastTurnLimitEnabled
+        ?? DonQuixote_ReadBool(DonQuixote_FeastTurnLimitBinding, false);
 
     /// <summary>
     /// 单回合血宴获取上限，读取时夹到 30-1000；读取失败时按 100 处理。
@@ -198,24 +210,28 @@ public static class DonQuixoteSettingsPage
     {
         get
         {
-            try
+            DonQuixoteRunSettings DonQuixote_Run = DonQuixoteRunSettingsSync.DonQuixote_Current;
+            if (DonQuixote_Run != null)
             {
                 return DonQuixote_Clamp(
-                    DonQuixote_FeastTurnLimitValueBinding.Read(),
+                    DonQuixote_Run.FeastTurnLimit,
                     DonQuixote_FeastTurnLimitMin,
                     DonQuixote_FeastTurnLimitMax);
             }
-            catch (Exception)
-            {
-                return 100;
-            }
+
+            return DonQuixote_Clamp(
+                DonQuixote_ReadInt(DonQuixote_FeastTurnLimitValueBinding, 100),
+                DonQuixote_FeastTurnLimitMin,
+                DonQuixote_FeastTurnLimitMax);
         }
     }
 
     /// <summary>
     /// 是否启用代码击杀；读取失败时按默认（开启）处理。
     /// </summary>
-    public static bool DonQuixote_CodeKillEnabled => DonQuixote_ReadBool(DonQuixote_CodeKillBinding, true);
+    public static bool DonQuixote_CodeKillEnabled =>
+        DonQuixoteRunSettingsSync.DonQuixote_Current?.CodeKill
+        ?? DonQuixote_ReadBool(DonQuixote_CodeKillBinding, true);
 
     /// <summary>
     /// 场地卡获取门槛，读取时夹到 100-1000；读取失败时按 325 处理。
@@ -224,28 +240,72 @@ public static class DonQuixoteSettingsPage
     {
         get
         {
-            try
+            DonQuixoteRunSettings DonQuixote_Run = DonQuixoteRunSettingsSync.DonQuixote_Current;
+            if (DonQuixote_Run != null)
             {
                 return DonQuixote_Clamp(
-                    DonQuixote_StageThresholdBinding.Read(),
+                    DonQuixote_Run.StageCardThreshold,
                     DonQuixote_StageThresholdMin,
                     DonQuixote_StageThresholdMax);
             }
-            catch (Exception)
-            {
-                return 325;
-            }
+
+            return DonQuixote_Clamp(
+                DonQuixote_ReadInt(DonQuixote_StageThresholdBinding, 325),
+                DonQuixote_StageThresholdMin,
+                DonQuixote_StageThresholdMax);
         }
     }
 
     /// <summary>
     /// 是否把摇曳【血魔】当作特殊防御结算；读取失败时按默认（关闭）处理。
     /// </summary>
-    public static bool DonQuixote_WaveringAsDefense => DonQuixote_ReadBool(DonQuixote_WaveringDefenseBinding, false);
+    public static bool DonQuixote_WaveringAsDefense =>
+        DonQuixoteRunSettingsSync.DonQuixote_Current?.WaveringAsDefense
+        ?? DonQuixote_ReadBool(DonQuixote_WaveringDefenseBinding, false);
+
+    /// <summary>
+    /// 当前本机设置的一份快照（主机用它写入 run 存档，联机时客机跟随这份值）。
+    /// </summary>
+    public static DonQuixoteRunSettings DonQuixote_Snapshot()
+    {
+        return new DonQuixoteRunSettings
+        {
+            BleedEnhancement = DonQuixote_ReadBool(DonQuixote_BleedEnhancementBinding, true),
+            BleedUncapped = DonQuixote_ReadBool(DonQuixote_BleedUncappedBinding, true),
+            FeastTurnLimitEnabled = DonQuixote_ReadBool(DonQuixote_FeastTurnLimitBinding, false),
+            FeastTurnLimit = DonQuixote_Clamp(
+                DonQuixote_ReadInt(DonQuixote_FeastTurnLimitValueBinding, 100),
+                DonQuixote_FeastTurnLimitMin,
+                DonQuixote_FeastTurnLimitMax),
+            CodeKill = DonQuixote_ReadBool(DonQuixote_CodeKillBinding, true),
+            StageCardThreshold = DonQuixote_Clamp(
+                DonQuixote_ReadInt(DonQuixote_StageThresholdBinding, 325),
+                DonQuixote_StageThresholdMin,
+                DonQuixote_StageThresholdMax),
+            WaveringAsDefense = DonQuixote_ReadBool(DonQuixote_WaveringDefenseBinding, false),
+            Corruption = DonQuixote_ReadBool(DonQuixote_CorruptionBinding, true),
+            ForeignEvents = DonQuixote_ReadBool(DonQuixote_ForeignEventsBinding, true),
+            RefractionRail = DonQuixote_ReadBool(DonQuixote_RailBinding, true),
+        };
+    }
 
     private static bool DonQuixote_ReadBool(
         ModSettingsValueBinding<DonQuixoteSettings, bool> DonQuixote_binding,
         bool DonQuixote_fallback)
+    {
+        try
+        {
+            return DonQuixote_binding.Read();
+        }
+        catch (Exception)
+        {
+            return DonQuixote_fallback;
+        }
+    }
+
+    private static int DonQuixote_ReadInt(
+        ModSettingsValueBinding<DonQuixoteSettings, int> DonQuixote_binding,
+        int DonQuixote_fallback)
     {
         try
         {
@@ -280,6 +340,12 @@ public static class DonQuixoteSettingsPage
                 scope: SaveScope.Global,
                 defaultFactory: static () => new DonQuixoteSettings(),
                 autoCreateIfMissing: true);
+
+            // 联机同步用的「本局生效设置」槽位（写进 run 存档，客机只读）。
+            DonQuixoteRunSettingsSync.DonQuixote_Init();
+
+            // 先古后续事件的待演状态（读档/重进游戏后补演）。
+            Events.DonQuixoteFollowUpStore.DonQuixote_Init();
 
             RitsuLibFramework.RegisterModSettings(DonQuixoteModEntry.DonQuixote_ModId, page => page
                 .WithTitle(ModSettingsText.Literal("堂吉诃德"))
