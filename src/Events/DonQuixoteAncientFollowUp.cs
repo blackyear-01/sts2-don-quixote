@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Models;
@@ -398,6 +399,25 @@ internal static class DonQuixoteAncientFollowUp
 
         try
         {
+            // 已经有本模组事件实例还挂着（读档恢复、重复触发）就直接复用它，
+            // 否则 BeginEvent 会把旧实例顶掉并打印 "... is not yet finished!"。
+            EventModel DonQuixote_existing = null;
+            try
+            {
+                DonQuixote_existing = DonQuixote_sync.GetEventForPlayer(DonQuixote_owner);
+            }
+            catch (Exception)
+            {
+                DonQuixote_existing = null;
+            }
+
+            if (DonQuixote_existing != null
+                && !DonQuixote_existing.IsFinished
+                && DonQuixote_Entries.Contains(DonQuixote_existing.Id.Entry))
+            {
+                return DonQuixote_ShowRoom(DonQuixote_sync, DonQuixote_owner, DonQuixote_existing.Id.Entry);
+            }
+
             DonQuixote_sync.BeginEvent(DonQuixote_canonical);
 
             if (DonQuixote_ShowRoom(DonQuixote_sync, DonQuixote_owner, DonQuixote_entry))
@@ -429,6 +449,27 @@ internal static class DonQuixoteAncientFollowUp
         string DonQuixote_entry)
     {
         EventModel DonQuixote_local = DonQuixote_sync?.GetLocalEvent();
+
+        // 读档时 synchronizer 里可能还留着别的（先古）事件实例，
+        // 这时应该用「这个玩家手里的本模组事件」而不是「本端当前事件」。
+        if (DonQuixote_local == null || !DonQuixote_Entries.Contains(DonQuixote_local.Id.Entry))
+        {
+            EventModel DonQuixote_owned = null;
+            try
+            {
+                DonQuixote_owned = DonQuixote_sync?.GetEventForPlayer(DonQuixote_owner);
+            }
+            catch (Exception)
+            {
+                DonQuixote_owned = null;
+            }
+
+            if (DonQuixote_owned != null && !DonQuixote_owned.IsFinished)
+            {
+                DonQuixote_local = DonQuixote_owned;
+            }
+        }
+
         if (DonQuixote_local == null)
         {
             DonQuixoteModEntry.DonQuixote_Logger?.Warn(
@@ -724,14 +765,49 @@ internal static class DonQuixoteEventPoolFilterPatch
 
 /// <summary>
 /// 回到地图时检查：本层还欠一个先古后续事件（读档/重进游戏后），就补演一次。
+///
+/// 不能挂 <c>NMapScreen._Ready</c>：读档时游戏会先把地图挂上舞台，再切回存档所在的房间
+/// （存档点很可能正好停在先古房）。挂 _Ready 会抢在游戏恢复先古房之前把后续事件开出来，
+/// 紧接着先古房被恢复、原版 <c>BeginEvent</c> 把先开的实例顶掉，玩家看到的就是「事件消失了」。
+/// 所以改成监听房间切换，等一段时间后确认地图仍然在舞台上（说明真的回到了地图）再补演。
 /// </summary>
-[HarmonyPatch(typeof(MegaCrit.Sts2.Core.Nodes.Screens.Map.NMapScreen), "_Ready")]
+[HarmonyPatch(typeof(NRun), nameof(NRun.SetCurrentRoom))]
 internal static class DonQuixoteFollowUpResumePatch
 {
-    private static void Postfix()
+    private static bool DonQuixote_Checking;
+
+    private static void Postfix(Control node)
+    {
+        if (node is not MegaCrit.Sts2.Core.Nodes.Screens.Map.NMapScreen)
+        {
+            return;
+        }
+
+        if (DonQuixote_Checking)
+        {
+            return;
+        }
+
+        DonQuixote_Checking = true;
+        _ = DonQuixote_DelayedResume(node);
+    }
+
+    private static async Task DonQuixote_DelayedResume(Control DonQuixote_map)
     {
         try
         {
+            // 等读档的房间恢复流程走完：存档若停在先古房，这一段里地图会被换下去。
+            // 连续两次确认，避免读档加载慢时抢在游戏恢复房间之前把事件开出来。
+            for (int DonQuixote_i = 0; DonQuixote_i < 2; DonQuixote_i++)
+            {
+                await Task.Delay(600);
+
+                if (!GodotObject.IsInstanceValid(DonQuixote_map) || !DonQuixote_map.IsInsideTree())
+                {
+                    return;
+                }
+            }
+
             DonQuixoteFollowUpStore.DonQuixote_TryResume(
                 DonQuixoteRunSettingsSync.DonQuixote_TryGetRunState());
         }
@@ -739,6 +815,10 @@ internal static class DonQuixoteFollowUpResumePatch
         {
             DonQuixoteModEntry.DonQuixote_Logger?.Warn(
                 "[DonQuixote] follow-up resume failed: " + DonQuixote_Exception.Message, 0);
+        }
+        finally
+        {
+            DonQuixote_Checking = false;
         }
     }
 }

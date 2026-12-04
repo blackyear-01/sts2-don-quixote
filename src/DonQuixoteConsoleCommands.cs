@@ -9,6 +9,7 @@ using HarmonyLib;
 using MegaCrit.Sts2.Core.DevConsole;
 using MegaCrit.Sts2.Core.DevConsole.ConsoleCommands;
 using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
@@ -513,6 +514,8 @@ internal static class DonQuixoteConsoleCommandPatch
             typeof(DonQuixoteBloodFeastConsoleCmd),
             typeof(DonQuixoteEnchantConsoleCmd),
         typeof(DonQuixoteHeartConsoleCmd),
+        typeof(DonQuixoteStatusConsoleCmd),
+        typeof(DonQuixoteCardConsoleCmd),
         };
 
         __result = DonQuixote_types;
@@ -688,5 +691,129 @@ public sealed class DonQuixoteStatusConsoleCmd : AbstractConsoleCmd
 
         DonQuixoteModEntry.DonQuixote_Logger?.Info("[DonQuixote] status " + DonQuixote_text, 0);
         return new CmdResult(true, DonQuixote_text);
+    }
+}
+
+/// <summary>
+/// 控制台命令：dq_card &lt;name&gt; [pile|+] — 按名字片段取一张本模组的卡（默认进手牌）。
+/// 例：<c>dq_card pierce</c>、<c>dq_card pierce +</c>（升级版）、<c>dq_card pierce draw</c>。
+/// </summary>
+public sealed class DonQuixoteCardConsoleCmd : AbstractConsoleCmd
+{
+    public override string CmdName => "dq_card";
+
+    public override string Args => "<name:string> [pile:string|+]";
+
+    public override string Description => "Spawn one of Don Quixote's cards by name fragment ('+' upgrades it).";
+
+    public override bool IsNetworked => true;
+
+    public override CmdResult Process(Player issuingPlayer, string[] args)
+    {
+        if (issuingPlayer == null)
+        {
+            return new CmdResult(false, "no player");
+        }
+
+        if (args.Length == 0)
+        {
+            return new CmdResult(false, "usage: dq_card <name:string> [pile:string|+]");
+        }
+
+        if (!MegaCrit.Sts2.Core.Runs.RunManager.Instance.IsInProgress)
+        {
+            return new CmdResult(false, "a run is not in progress");
+        }
+
+        bool DonQuixote_upgrade = false;
+        PileType DonQuixote_pile = PileType.Hand;
+
+        if (args.Length >= 2 && !string.IsNullOrEmpty(args[1]))
+        {
+            if (args[1] == "+")
+            {
+                DonQuixote_upgrade = true;
+            }
+            else if (!AbstractConsoleCmd.TryParseEnum<PileType>(args[1], out DonQuixote_pile))
+            {
+                return new CmdResult(
+                    false,
+                    "unknown pile '" + args[1] + "'. valid: " + string.Join(", ", Enum.GetNames<PileType>()));
+            }
+        }
+
+        if (DonQuixote_pile == PileType.Hand
+            && PileType.Hand.GetPile(issuingPlayer).Cards.Count >= CardPile.MaxCardsInHand)
+        {
+            return new CmdResult(false, "the hand is full");
+        }
+
+        string DonQuixote_query = args[0].ToUpperInvariant();
+        List<CardModel> DonQuixote_matches = ModelDb.AllCards
+            .Where(DonQuixote_card => DonQuixote_card != null
+                && DonQuixote_card.Id.Entry.Contains(DonQuixote_query, StringComparison.Ordinal))
+            .ToList();
+
+        if (DonQuixote_matches.Count == 0)
+        {
+            return new CmdResult(false, "no card matching '" + DonQuixote_query + "'");
+        }
+
+        if (DonQuixote_matches.Count > 1)
+        {
+            return new CmdResult(
+                false,
+                "ambiguous ('" + DonQuixote_query + "'): "
+                + string.Join(", ", DonQuixote_matches.Take(6).Select(DonQuixote_card => DonQuixote_card.Id.Entry)));
+        }
+
+        CardModel DonQuixote_canonical = DonQuixote_matches[0];
+        CardModel DonQuixote_card;
+
+        if (DonQuixote_pile.IsCombatPile())
+        {
+            DonQuixote_card = MegaCrit.Sts2.Core.Combat.CombatManager.Instance
+                .DebugOnlyGetState()
+                .CreateCard(DonQuixote_canonical, issuingPlayer);
+        }
+        else
+        {
+            DonQuixote_card = MegaCrit.Sts2.Core.Runs.RunManager.Instance
+                .DebugOnlyGetState()
+                .CreateCard(DonQuixote_canonical, issuingPlayer);
+        }
+
+        if (DonQuixote_upgrade)
+        {
+            DonQuixote_card.UpgradeInternal();
+        }
+
+        Task DonQuixote_task = CardPileCmd.Add(DonQuixote_card, DonQuixote_pile);
+        return new CmdResult(
+            DonQuixote_task,
+            true,
+            "added " + DonQuixote_card.Id.Entry + (DonQuixote_upgrade ? "+" : string.Empty)
+            + " to " + DonQuixote_pile);
+    }
+
+    public override CompletionResult GetArgumentCompletions(Player player, string[] args)
+    {
+        if (args.Length <= 1)
+        {
+            return CompleteArgument(
+                ModelDb.AllCards
+                    .Where(DonQuixote_card => DonQuixote_card != null
+                        && DonQuixote_card.Id.Entry.StartsWith("DON_QUIXOTE_CARD_", StringComparison.Ordinal))
+                    .Select(DonQuixote_card => DonQuixote_card.Id.Entry)
+                    .ToList(),
+                Array.Empty<string>(),
+                args.FirstOrDefault() ?? string.Empty);
+        }
+
+        return new CompletionResult
+        {
+            Type = CompletionType.Argument,
+            ArgumentContext = CmdName,
+        };
     }
 }
