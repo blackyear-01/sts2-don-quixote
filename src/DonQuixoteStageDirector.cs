@@ -603,7 +603,8 @@ internal static class DonQuixoteStageDirector
             DonQuixote_Player.Play();
             DonQuixote_Music = DonQuixote_Player;
 
-            // 场地卡的曲子优先级高于巴里战 BGM：开播即让它让位（暂停，保留位置）。
+            // 场地卡优先级最高（1 > 巴里战 2 > 原版 3）：开播即让巴里战 BGM 降到听不见，
+            // 但曲子照常往前走，本场收场后它会接着播。
             DonQuixoteBarryMusic.DonQuixote_Suspend();
         }
         catch (Exception DonQuixote_Exception)

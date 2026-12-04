@@ -95,14 +95,30 @@ internal static class DonQuixoteBgmGate
 }
 
 /// <summary>
+/// 三条音轨的播放优先级（数字越小越优先）。低优先级的音轨不会被停，只是把音量压到听不见。
+/// </summary>
+internal static class DonQuixoteMusicPriority
+{
+    /// <summary>场地卡：幸福笑容 / 噩梦的拉曼却领。</summary>
+    public const int DonQuixote_StageCard = 1;
+
+    /// <summary>巴里战专属 BGM。</summary>
+    public const int DonQuixote_BossBattle = 2;
+
+    /// <summary>原版 BGM（FMOD：章节曲 / 原版 Boss 曲）。</summary>
+    public const int DonQuixote_Vanilla = 3;
+}
+
+/// <summary>
 /// 白月骑士-巴里战的专属战斗 BGM（Studio EIM - Canto VII Battle Theme D）。
 ///
 /// 不走 FMOD：曲子以原始 mp3 打进 PCK，运行时用 <see cref="AudioStreamMP3.LoadFromFile"/> 读，
 /// 挂一个自己的 <see cref="AudioStreamPlayer"/> 循环播，同时把原版 BGM 压到 0。
 ///
-/// 优先级：场地卡（<see cref="DonQuixoteStageDirector"/>）音乐高于这条 BGM。
-/// 舞台卡一开演就 <see cref="DonQuixote_Suspend"/>（暂停但保留播放位置），
-/// 舞台收场再 <see cref="DonQuixote_Resume"/>，接回原来那一小节。
+/// 播放优先级（数字越小越优先，见 <see cref="DonQuixoteMusicPriority"/>）：
+/// 场地卡 1 &gt; 巴里战 BGM 2 &gt; 原版 BGM 3。
+/// 场地卡开演时这条 BGM **不暂停、不打断**，只把音量调到听不见（<see cref="DonQuixote_MutedDb"/>），
+/// 曲子继续往前走；场地卡收场把音量还回来，听到的就是「接着播」的那一段。
 /// </summary>
 internal static class DonQuixoteBarryMusic
 {
@@ -118,6 +134,11 @@ internal static class DonQuixoteBarryMusic
     /// </summary>
     private const string DonQuixote_GateHolder = "barry_battle_bgm";
 
+    /// <summary>
+    /// 「听不见」的音量：Godot 的 VolumeDb 下限，等价于完全静音。
+    /// </summary>
+    private const float DonQuixote_MutedDb = -80f;
+
     private const double DonQuixote_TickSeconds = 1.0;
 
     private static AudioStreamPlayer? DonQuixote_Player;
@@ -125,7 +146,7 @@ internal static class DonQuixoteBarryMusic
     private static NCombatRoom? DonQuixote_Room;
 
     /// <summary>
-    /// 让位给场地卡的曲子（暂停，不销毁，所以恢复时能接着放）。
+    /// 让位给场地卡的曲子：只降音量不暂停，所以场地卡收场时能接着播下去。
     /// </summary>
     private static bool DonQuixote_Suspended;
 
@@ -247,9 +268,10 @@ internal static class DonQuixoteBarryMusic
             DonQuixote_Player = DonQuixote_NewPlayer;
             DonQuixote_Room = DonQuixote_Combat;
 
-            // 场地卡的曲子说了算：它正在演就先把位置停在开头，等它收场再放开。
+            // 场地卡优先级更高：它正在演就先把音量调到听不见，但曲子照常往前走，
+            // 等它收场把音量还回来，听到的就是「接着播」的那一段。
             DonQuixote_Suspended = DonQuixoteStageDirector.DonQuixote_StageMusicActive;
-            DonQuixote_NewPlayer.StreamPaused = DonQuixote_Suspended;
+            DonQuixote_ApplyVolume(DonQuixote_NewPlayer);
 
             DonQuixoteBgmGate.DonQuixote_Acquire(DonQuixote_GateHolder);
             DonQuixote_Holding = true;
@@ -257,9 +279,9 @@ internal static class DonQuixoteBarryMusic
             DonQuixote_Subscribe();
             DonQuixote_StartTick();
 
-            DonQuixote_LastNote = DonQuixote_Suspended ? "started (paused for stage)" : "started";
+            DonQuixote_LastNote = DonQuixote_Suspended ? "started (muted for stage)" : "started";
             DonQuixoteModEntry.DonQuixote_Logger?.Info(
-                $"[DonQuixote] barry battle bgm: canto7_battle_d.mp3 (suspended={DonQuixote_Suspended})", 0);
+                $"[DonQuixote] barry battle bgm: canto7_battle_d.mp3 (muted={DonQuixote_Suspended})", 0);
         }
         catch (Exception DonQuixote_Exception)
         {
@@ -270,7 +292,8 @@ internal static class DonQuixoteBarryMusic
     }
 
     /// <summary>
-    /// 场地卡开始演自己的曲子：巴里战 BGM 让位（暂停，保留位置）。
+    /// 场地卡开始演自己的曲子：巴里战 BGM 让位 —— 只把音量调到听不见，不停播、不暂停，
+    /// 这样场地卡收场后能接着播下去。
     /// </summary>
     public static void DonQuixote_Suspend()
     {
@@ -278,18 +301,18 @@ internal static class DonQuixoteBarryMusic
 
         if (GodotObject.IsInstanceValid(DonQuixote_Player) && DonQuixote_Player != null)
         {
-            DonQuixote_Player.StreamPaused = true;
+            DonQuixote_ApplyVolume(DonQuixote_Player);
         }
 
-        // 场地卡自己也压原版 BGM，这里只负责停手，不释放闸门。
+        // 场地卡自己也压原版 BGM，这里只负责让一让，不释放闸门。
         if (DonQuixote_Holding)
         {
-            DonQuixote_LastNote = "suspended for stage";
+            DonQuixote_LastNote = "muted for stage";
         }
     }
 
     /// <summary>
-    /// 场地卡收场：巴里战 BGM 接着放。
+    /// 场地卡收场：巴里战 BGM 音量还回来（曲子一直在走，所以是接着播）。
     /// </summary>
     public static void DonQuixote_Resume()
     {
@@ -302,12 +325,20 @@ internal static class DonQuixoteBarryMusic
 
         if (GodotObject.IsInstanceValid(DonQuixote_Player) && DonQuixote_Player != null)
         {
-            DonQuixote_Player.StreamPaused = false;
-            DonQuixote_LastNote = "resumed after stage";
+            DonQuixote_ApplyVolume(DonQuixote_Player);
+            DonQuixote_LastNote = "unmuted after stage";
         }
 
         // 场地收场时它自己的闸门已经/即将释放，我们还在放，必须把它顶回去。
         DonQuixoteBgmGate.DonQuixote_Assert();
+    }
+
+    /// <summary>
+    /// 按「场地卡在不在演」给播放器写音量：让位时压到听不见（不是暂停）。
+    /// </summary>
+    private static void DonQuixote_ApplyVolume(AudioStreamPlayer DonQuixote_Target)
+    {
+        DonQuixote_Target.VolumeDb = DonQuixote_Suspended ? DonQuixote_MutedDb : DonQuixote_VolumeDb();
     }
 
     /// <summary>
@@ -433,6 +464,18 @@ internal static class DonQuixoteBarryMusic
                 DonQuixote_Ticking = false;
                 DonQuixote_Stop();
                 return;
+            }
+
+            // 场地卡撤了但没收到 Resume（被别的路径清掉了）：这里补一次。
+            if (DonQuixote_Suspended && !DonQuixoteStageDirector.DonQuixote_StageMusicActive)
+            {
+                DonQuixote_Resume();
+            }
+
+            // 让位状态 / 玩家改过 BGM 音量滑条：把音量按当前优先级重写一遍。
+            if (GodotObject.IsInstanceValid(DonQuixote_Player) && DonQuixote_Player != null)
+            {
+                DonQuixote_ApplyVolume(DonQuixote_Player);
             }
 
             DonQuixoteBgmGate.DonQuixote_Assert();
