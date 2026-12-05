@@ -52,6 +52,8 @@ internal static class DonQuixoteFollowUpStore
             DonQuixote_Data = RitsuLibFramework
                 .GetRunSavedDataStore(DonQuixoteModEntry.DonQuixote_ModId)
                 .Register<DonQuixoteFollowUpState>(DonQuixote_Key);
+
+            DonQuixoteModEntry.DonQuixote_Logger?.Info("[DonQuixote] follow-up store registered", 0);
         }
         catch (Exception DonQuixote_Exception)
         {
@@ -161,19 +163,20 @@ internal static class DonQuixoteFollowUpStore
     }
 
     /// <summary>
-    /// 读档/重进游戏后补演：本层还欠一个后续事件，就重新排队。
+    /// 读档/重进游戏后补演：本层还欠一个后续事件，就重新排队并在适当时机开出来。
     /// 只在主机端发起（联机时由主机 BeginEvent，客机走同步）。
+    /// 返回 true 表示「已经排上了」（调用方不要再走原本的切场景逻辑）。
     /// </summary>
-    public static void DonQuixote_TryResume(RunState DonQuixote_Run)
+    public static bool DonQuixote_TryResume(RunState DonQuixote_Run)
     {
         if (DonQuixote_Run == null || DonQuixoteAncientFollowUp.DonQuixote_HasPending())
         {
-            return;
+            return false;
         }
 
         if (RunManager.Instance?.NetService?.Type == NetGameType.Client)
         {
-            return;
+            return false;
         }
 
         DonQuixoteFollowUpState DonQuixote_State = DonQuixote_Get(DonQuixote_Run);
@@ -182,13 +185,24 @@ internal static class DonQuixoteFollowUpStore
             || DonQuixote_State.PendingAct != DonQuixote_Run.CurrentActIndex
             || DonQuixote_IsShown(DonQuixote_State, DonQuixote_State.PendingAct))
         {
-            return;
+            return false;
         }
 
         Player DonQuixote_Owner = LocalContext.GetMe(DonQuixote_Run);
         if (DonQuixote_Owner == null)
         {
-            return;
+            return false;
+        }
+
+        // 补演路径没有先古事件实例可拿，从本层先古取一下 Id —— 事件演完后要把存档落回
+        // 「先古房已完成」，不然读档会在先古点重新滚一个房间。
+        try
+        {
+            DonQuixoteAncientFollowUp.DonQuixote_RememberAncient(DonQuixote_Run.Act?.Ancient);
+        }
+        catch (Exception)
+        {
+            // Act.Ancient 在还没生成房间时会抛异常，忽略即可（只是存档落点会退化）。
         }
 
         DonQuixoteModEntry.DonQuixote_Logger?.Info(
@@ -196,5 +210,6 @@ internal static class DonQuixoteFollowUpStore
 
         DonQuixoteAncientFollowUp.DonQuixote_QueueAct(DonQuixote_Owner, DonQuixote_State.PendingAct);
         _ = DonQuixoteAncientFollowUp.DonQuixote_LaunchPendingWhenReady();
+        return true;
     }
 }

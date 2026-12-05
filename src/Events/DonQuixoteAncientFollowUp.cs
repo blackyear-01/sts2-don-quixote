@@ -5,11 +5,14 @@ using System.Threading.Tasks;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Multiplayer.Game;
 using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
+using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
+using MegaCrit.Sts2.Core.Saves;
 
 namespace DonQuixote.Events;
 
@@ -46,6 +49,12 @@ internal static class DonQuixoteAncientFollowUp
     private static string DonQuixote_PendingEntry;
 
     /// <summary>
+    /// 排队时记下的先古事件 Id。后续事件演完之后，存档要落回「先古房已完成」的状态，
+    /// 否则读档会落在一个 PreFinishedRoom = null 的存档上，游戏会按地图点重新滚一个房间。
+    /// </summary>
+    private static ModelId DonQuixote_PendingAncientId;
+
+    /// <summary>
     /// 按层数取本模组事件条目（无对应事件时返回 null）。
     /// </summary>
     public static string DonQuixote_EntryForAct(int DonQuixote_actIndex)
@@ -73,7 +82,19 @@ internal static class DonQuixoteAncientFollowUp
     /// </summary>
     public static void DonQuixote_Queue(AncientEventModel DonQuixote_host, int DonQuixote_actIndex)
     {
+        DonQuixote_PendingAncientId = DonQuixote_host?.Id;
         DonQuixote_QueueAct(DonQuixote_host?.Owner, DonQuixote_actIndex);
+    }
+
+    /// <summary>
+    /// 记下本层先古是谁（读档补演时没有先古实例可拿，从 <c>Act.Ancient</c> 取）。
+    /// </summary>
+    public static void DonQuixote_RememberAncient(AncientEventModel DonQuixote_ancient)
+    {
+        if (DonQuixote_ancient != null)
+        {
+            DonQuixote_PendingAncientId = DonQuixote_ancient.Id;
+        }
     }
 
     /// <summary>
@@ -539,47 +560,101 @@ internal static class DonQuixoteAncientFollowUp
         DonQuixoteModEntry.DonQuixote_Logger?.Info(
             "[DonQuixote] follow-up event shown: " + DonQuixote_local.Id.Entry, 0);
 
-        // 只有房间真的留在舞台上才算「演过了」。读档时游戏可能紧接着把先古房恢复回来，
-        // 我们刚开的房间会被顶掉 —— 那种情况下不能记账，否则事件就永久丢了。
-        _ = DonQuixote_ConfirmShownAsync(DonQuixote_room, DonQuixote_owner, DonQuixote_entry);
+        // 记账（PendingAct 清空 + ShownN）推迟到这个事件实例真的 IsFinished 时再做。
+        // 以前是「开出房间 0.7 秒后看房间还在不在舞台上」：事件正常结束时房间会离开舞台，
+        // 于是记账被当成「房间被顶掉了」而跳过 —— 存档里一直留着 PendingAct，读档后事件重演；
+        // 反过来房间真被顶掉时又可能已经记了账，事件就永久消失。
+        DonQuixote_WatchEvent(DonQuixote_local);
         return true;
     }
 
-    private static async Task DonQuixote_ConfirmShownAsync(
-        NEventRoom DonQuixote_room,
-        Player DonQuixote_owner,
-        string DonQuixote_entry)
+    /// <summary>
+    /// 正在盯着的本模组事件实例（演完要记账）。
+    /// </summary>
+    private static EventModel DonQuixote_WatchedEvent;
+
+    private static void DonQuixote_WatchEvent(EventModel DonQuixote_event)
+    {
+        if (DonQuixote_event == null || ReferenceEquals(DonQuixote_WatchedEvent, DonQuixote_event))
+        {
+            return;
+        }
+
+        DonQuixote_WatchedEvent = DonQuixote_event;
+        DonQuixote_event.StateChanged += DonQuixote_OnWatchedEventStateChanged;
+    }
+
+    private static void DonQuixote_OnWatchedEventStateChanged(EventModel DonQuixote_event)
     {
         try
         {
-            await Task.Delay(700);
-
-            if (!GodotObject.IsInstanceValid(DonQuixote_room) || !DonQuixote_room.IsInsideTree())
-            {
-                DonQuixoteModEntry.DonQuixote_Logger?.Warn(
-                    "[DonQuixote] follow-up room was replaced, keeping it pending: " + DonQuixote_entry, 0);
-                return;
-            }
-
-            if (!DonQuixote_CanWriteRunData())
+            if (DonQuixote_event == null || !DonQuixote_event.IsFinished)
             {
                 return;
             }
+
+            int DonQuixote_act = DonQuixoteFollowUpStore.DonQuixote_ActOfEntry(DonQuixote_event.Id.Entry);
+            if (DonQuixote_act < 0 || !DonQuixote_CanWriteRunData())
+            {
+                return;
+            }
+
+            RunState DonQuixote_run = DonQuixote_event.Owner?.RunState as RunState
+                ?? DonQuixoteRunSettingsSync.DonQuixote_TryGetRunState();
 
             DonQuixoteFollowUpStore.DonQuixote_Modify(
-                DonQuixote_owner?.RunState as RunState,
+                DonQuixote_run,
                 DonQuixote_state =>
                 {
                     DonQuixote_state.PendingAct = -1;
-                    DonQuixoteFollowUpStore.DonQuixote_MarkShown(
-                        DonQuixote_state,
-                        DonQuixoteFollowUpStore.DonQuixote_ActOfEntry(DonQuixote_entry));
+                    DonQuixoteFollowUpStore.DonQuixote_MarkShown(DonQuixote_state, DonQuixote_act);
                 });
+
+            DonQuixoteModEntry.DonQuixote_Logger?.Info(
+                "[DonQuixote] follow-up finished, record cleared: act " + DonQuixote_act, 0);
+
+            DonQuixote_SaveFinishedState();
         }
         catch (Exception DonQuixote_Exception)
         {
             DonQuixoteModEntry.DonQuixote_Logger?.Warn(
-                "[DonQuixote] follow-up confirm failed: " + DonQuixote_Exception.Message, 0);
+                "[DonQuixote] follow-up finish record failed: " + DonQuixote_Exception.Message, 0);
+        }
+    }
+
+    /// <summary>
+    /// 后续事件演完后立刻落一次档，并把存档里的「上次停住的房间」写回已经结束的先古房。
+    ///
+    /// 不这么做的话，读档会落在一个 PreFinishedRoom = null 的存档上，游戏会在同一个地图点
+    /// 按 RoomType 重新滚一个房间（先古点会再拉一次先古事件），等于把先古重演一遍。
+    /// </summary>
+    private static void DonQuixote_SaveFinishedState()
+    {
+        ModelId DonQuixote_ancientId = DonQuixote_PendingAncientId;
+        if (DonQuixote_ancientId == null)
+        {
+            return;
+        }
+
+        try
+        {
+            EventModel DonQuixote_canonical = SaveUtil.EventOrDeprecated(DonQuixote_ancientId);
+            if (DonQuixote_canonical is not AncientEventModel)
+            {
+                return;
+            }
+
+            EventRoom DonQuixote_room = new EventRoom(DonQuixote_canonical);
+            DonQuixote_room.MarkPreFinished();
+            TaskHelper.RunSafely(SaveManager.Instance.SaveRun(DonQuixote_room));
+
+            DonQuixoteModEntry.DonQuixote_Logger?.Info(
+                "[DonQuixote] run saved back to pre-finished ancient room: " + DonQuixote_ancientId, 0);
+        }
+        catch (Exception DonQuixote_Exception)
+        {
+            DonQuixoteModEntry.DonQuixote_Logger?.Warn(
+                "[DonQuixote] finished-state save failed: " + DonQuixote_Exception.Message, 0);
         }
     }
 
@@ -653,6 +728,18 @@ internal static class DonQuixoteAncientFollowUp
             DonQuixote_Triggered.Clear();
             DonQuixote_PendingEntry = null;
             DonQuixote_PendingOwner = null;
+            DonQuixote_PendingAncientId = null;
+        }
+
+        // 存档里已经记过「这一层的后续事件演完了」，就不要再排一次（读档重进先古房会再走一遍 Done）。
+        DonQuixoteFollowUpState DonQuixote_saved = DonQuixoteFollowUpStore.DonQuixote_Get(
+            DonQuixote_owner.RunState as RunState);
+        if (DonQuixoteFollowUpStore.DonQuixote_IsShown(DonQuixote_saved, DonQuixote_index)
+            && DonQuixote_saved.PendingAct < 0)
+        {
+            DonQuixoteModEntry.DonQuixote_Logger?.Info(
+                "[DonQuixote] follow-up already shown for act " + DonQuixote_index + ", skipping", 0);
+            return false;
         }
 
         string DonQuixote_key = DonQuixote_owner.NetId + ":" + DonQuixote_index;
@@ -707,6 +794,15 @@ internal static class DonQuixoteEventProceedPatch
             if (DonQuixoteAncientFollowUp.DonQuixote_HasPending())
             {
                 __result = DonQuixoteAncientFollowUp.DonQuixote_LaunchPendingWhenReady();
+                return false;
+            }
+
+            // 读档后补演：存档里还欠着一个后续事件（内存里的 pending 已经随重启没了），
+            // 玩家在恢复出来的「先古房结束页」点继续时，先把它重新排上再切场景。
+            if (DonQuixoteFollowUpStore.DonQuixote_TryResume(
+                    DonQuixoteRunSettingsSync.DonQuixote_TryGetRunState()))
+            {
+                __result = Task.CompletedTask;
                 return false;
             }
 
@@ -824,48 +920,112 @@ internal static class DonQuixoteEventPoolFilterPatch
 }
 
 /// <summary>
-/// 回到地图时检查：本层还欠一个先古后续事件（读档/重进游戏后），就补演一次。
+/// 读档/重进游戏后的补演：本层还欠一个先古后续事件，就重新排上并开出来。
 ///
-/// 不能挂 <c>NMapScreen._Ready</c>：读档时游戏会先把地图挂上舞台，再切回存档所在的房间
-/// （存档点很可能正好停在先古房）。挂 _Ready 会抢在游戏恢复先古房之前把后续事件开出来，
-/// 紧接着先古房被恢复、原版 <c>BeginEvent</c> 把先开的实例顶掉，玩家看到的就是「事件消失了」。
-/// 所以改成监听房间切换，等一段时间后确认地图仍然在舞台上（说明真的回到了地图）再补演。
+/// 原来挂在 <c>NRun.SetCurrentRoom</c> 上等 <c>NMapScreen</c> —— 这是死代码：
+/// 那个方法只用来挂「房间节点」（战斗房/事件房/商店…），地图屏是 GlobalUi 里的 overlay，
+/// 走的是 <c>NMapScreen.Open()</c>，永远不会作为房间节点传进来。所以读档后补演一次都没跑过。
+///
+/// 现在改成订阅 <see cref="RunManager.RoomEntered"/>：无论是读档恢复出来的
+/// 「已结束的先古房」，还是之后进的其他房间，都会走到这里，再延迟确认一次当前确实停在
+/// 一个「不是本模组事件」的事件房里，才补演。
 /// </summary>
-[HarmonyPatch(typeof(NRun), nameof(NRun.SetCurrentRoom))]
-internal static class DonQuixoteFollowUpResumePatch
+internal static class DonQuixoteFollowUpResumeHook
 {
+    private static bool DonQuixote_Installed;
+
     private static bool DonQuixote_Checking;
 
-    private static void Postfix(Control node)
+    public static void DonQuixote_Install()
     {
-        if (node is not MegaCrit.Sts2.Core.Nodes.Screens.Map.NMapScreen)
+        if (DonQuixote_Installed)
         {
             return;
         }
 
+        try
+        {
+            RunManager DonQuixote_Manager = RunManager.Instance;
+            if (DonQuixote_Manager == null)
+            {
+                return;
+            }
+
+            DonQuixote_Manager.RoomEntered += DonQuixote_OnRoomEntered;
+            DonQuixote_Installed = true;
+            DonQuixoteModEntry.DonQuixote_Logger?.Info(
+                "[DonQuixote] follow-up room hook installed", 0);
+        }
+        catch (Exception DonQuixote_Exception)
+        {
+            DonQuixoteModEntry.DonQuixote_Logger?.Warn(
+                "[DonQuixote] follow-up room hook failed: " + DonQuixote_Exception.Message, 0);
+        }
+    }
+
+    private static void DonQuixote_OnRoomEntered()
+    {
         if (DonQuixote_Checking)
         {
             return;
         }
 
         DonQuixote_Checking = true;
-        _ = DonQuixote_DelayedResume(node);
+        _ = DonQuixote_DelayedResume();
     }
 
-    private static async Task DonQuixote_DelayedResume(Control DonQuixote_map)
+    private static async Task DonQuixote_DelayedResume()
     {
         try
         {
-            // 等读档的房间恢复流程走完：存档若停在先古房，这一段里地图会被换下去。
-            // 连续两次确认，避免读档加载慢时抢在游戏恢复房间之前把事件开出来。
-            for (int DonQuixote_i = 0; DonQuixote_i < 2; DonQuixote_i++)
-            {
-                await Task.Delay(600);
+            // 房间的 _Ready / SetupLayout 是异步的，等它铺完再判断，免得刚开出来的事件房还没进树。
+            await Task.Delay(1000);
 
-                if (!GodotObject.IsInstanceValid(DonQuixote_map) || !DonQuixote_map.IsInsideTree())
+            NEventRoom DonQuixote_room = NEventRoom.Instance;
+            if (DonQuixote_room == null
+                || !GodotObject.IsInstanceValid(DonQuixote_room)
+                || !DonQuixote_room.IsInsideTree())
+            {
+                return;
+            }
+
+            EventModel DonQuixote_local = RunManager.Instance?.EventSynchronizer?.GetLocalEvent();
+            if (DonQuixote_local == null)
+            {
+                return;
+            }
+
+            // 现在停着的已经是本模组事件（正常流程开出来的、或刚补演完），不要重复开。
+            if (DonQuixoteAncientFollowUp.DonQuixote_Entries.Contains(DonQuixote_local.Id.Entry))
+            {
+                return;
+            }
+
+            // 只有「事件已经结束、只剩继续按钮」的房间才是读档恢复出来的先古结束页；
+            // 正常游戏里进到的事件房是未结束的，绝不能在这里把它顶掉。
+            if (!DonQuixote_local.IsFinished)
+            {
+                return;
+            }
+
+            // 联机客机不能自己开事件，只能等主机开始后把本端那份事件实例显示出来。
+            if (RunManager.Instance?.NetService?.Type == NetGameType.Client)
+            {
+                for (int DonQuixote_wait = 0; DonQuixote_wait < 100; DonQuixote_wait++)
                 {
-                    return;
+                    if (GodotObject.IsInstanceValid(DonQuixote_room)
+                        && DonQuixote_room.IsInsideTree()
+                        && DonQuixoteAncientFollowUp.DonQuixote_TryShowLocalOwnEvent())
+                    {
+                        DonQuixoteModEntry.DonQuixote_Logger?.Info(
+                            "[DonQuixote] follow-up resumed on client", 0);
+                        return;
+                    }
+
+                    await Task.Delay(100);
                 }
+
+                return;
             }
 
             DonQuixoteFollowUpStore.DonQuixote_TryResume(

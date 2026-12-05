@@ -258,6 +258,10 @@ internal static class DonQuixoteRunStatePatch
     private static void Postfix(RunState value)
     {
         DonQuixoteRunSettingsSync.DonQuixote_SetRunState(value);
+
+        // 同时把「进房间」的监听装上：读档后游戏会恢复存档所在的房间（先古房），
+        // 只有挂在这里才能在那之后补演欠着的后续事件。
+        Events.DonQuixoteFollowUpResumeHook.DonQuixote_Install();
     }
 }
 
