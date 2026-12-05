@@ -466,6 +466,13 @@ public sealed class DonQuixoteBloodSweep : ModCardTemplate, IDonQuixoteCorrupted
             return;
         }
 
+        // 顺序很重要：先把长枪发到手（血铸本来就负责这件事），紧接着按堕落值把它转化成
+        // 「饱食鲜血的长枪」，然后才把血铸 / 技巧 / 增幅与这张能力卡的数值写上去。
+        // 否则数值会先写到「骑士长枪」上，转化后换成一个全新实例，刚给的数值全丢。
+        // 堕落值局内不会变动，转化只发生这一次，所以不需要把旧卡的数值继承过来。
+        await DonQuixoteLance.DonQuixote_EnsureLanceInHand(Owner, this);
+        await DonQuixoteCorruption.DonQuixote_TryCorruptHandOfPlayer(DonQuixote_ctx, Owner);
+
         await DonQuixoteLance.DonQuixote_ForgeFromCard(
             DonQuixote_ctx, Owner, DynamicVars["Forge"].IntValue, this);
         await DonQuixoteLance.DonQuixote_Technique(DonQuixote_ctx, Owner, DynamicVars["Technique"].IntValue, this);
