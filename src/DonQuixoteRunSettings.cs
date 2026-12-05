@@ -41,6 +41,8 @@ public sealed class DonQuixoteRunSettings
     public bool ForeignEvents { get; set; } = true;
 
     public bool RefractionRail { get; set; } = true;
+
+    public bool SanchoCrossover { get; set; } = true;
 }
 
 /// <summary>
@@ -60,6 +62,18 @@ internal static class DonQuixoteRunSettingsSync
     private static RunState DonQuixote_RunState;
 
     private static RunState DonQuixote_LastRemote;
+
+    private static RunState DonQuixote_LastMissing;
+
+    private static bool DonQuixote_StagingHooked;
+
+    private static bool DonQuixote_StagingBusy;
+
+    /// <summary>
+    /// 客机在「主机快照还没到」时用的兜底值：一律取默认值，不使用本机设置。
+    /// 用本机设置会让两端按各自的开关计算（护盾 / 流血 / 门槛都不一样），直接分叉。
+    /// </summary>
+    private static readonly DonQuixoteRunSettings DonQuixote_Defaults = new();
 
     public static void DonQuixote_SetRunState(RunState DonQuixote_State)
     {
@@ -83,25 +97,31 @@ internal static class DonQuixoteRunSettingsSync
 
     /// <summary>
     /// 多人开局：主机把本机设置作为本局共享值写进大厅暂存。
-    /// RitsuLib 合并贡献时主机优先（host wins），客户端随后在 run 快照里读到的就是主机这份。
+    ///
+    /// 注意时序：RitsuLib 是在 <c>StartRunLobby.BeginRunForAllPlayers</c> 的 Prefix 里
+    /// （发布 <c>Committing</c> 暂存事件之后）构建这份载荷，然后**同一次调用**里就把
+    /// <c>LobbyBeginRunMessage</c> 发给客机了；而 <c>RunManager.SetUpNewMultiplayer</c>
+    /// （客机读这份载荷的时机）发生在之后。也就是说：只在 SetUpNewMultiplayer 里写暂存的话，
+    /// 客机永远收不到——它会退回本机设置，和主机算出来的数值分叉（表现就是格挡 / 流血对不上，
+    /// 直接被判 StateDivergence 踢出房间）。
+    ///
+    /// 所以真正起作用的是 <see cref="DonQuixote_InstallStagingHook"/> 那个暂存事件订阅，
+    /// 这里保留一份即时推送，兼顾大厅里改人 / 改角色后贡献需要重新合并的情况。
     /// </summary>
     public static void DonQuixote_PublishToLobby(StartRunLobby DonQuixote_Lobby)
     {
-        DonQuixote_Init();
-
-        if (DonQuixote_Data == null || DonQuixote_Lobby == null)
-        {
-            return;
-        }
-
-        if (RunManager.Instance?.NetService?.Type != NetGameType.Host)
+        if (DonQuixote_Lobby == null)
         {
             return;
         }
 
         try
         {
-            DonQuixote_Data.Lobby.Set(DonQuixote_Lobby, DonQuixoteSettingsPage.DonQuixote_Snapshot());
+            if (!DonQuixote_Stage(DonQuixote_Lobby))
+            {
+                return;
+            }
+
             RunSavedDataLobby.NotifyStagingChanged(DonQuixote_Lobby);
 
             DonQuixoteModEntry.DonQuixote_Logger?.Info(
@@ -111,6 +131,84 @@ internal static class DonQuixoteRunSettingsSync
         {
             DonQuixoteModEntry.DonQuixote_Logger?.Warn(
                 "[DonQuixote] lobby settings publish failed: " + DonQuixote_Exception.Message, 0);
+        }
+    }
+
+    /// <summary>
+    /// 把本机设置写进大厅暂存（不触发暂存事件，避免和事件订阅互相递归）。
+    /// </summary>
+    private static bool DonQuixote_Stage(StartRunLobby DonQuixote_Lobby)
+    {
+        DonQuixote_Init();
+
+        if (DonQuixote_Data == null || DonQuixote_Lobby == null)
+        {
+            return false;
+        }
+
+        if (RunManager.Instance?.NetService?.Type != NetGameType.Host)
+        {
+            return false;
+        }
+
+        DonQuixote_Data.Lobby.Set(DonQuixote_Lobby, DonQuixoteSettingsPage.DonQuixote_Snapshot());
+        return true;
+    }
+
+    /// <summary>
+    /// 订阅 RitsuLib 的大厅暂存事件：只要还在大厅里、且我们是主机，就在
+    /// 「即将构建新局快照（Committing）」等每一个时机把设置同步写进暂存。
+    /// 这一步必须早于载荷序列化，否则客机拿不到这份值。
+    /// </summary>
+    public static void DonQuixote_InstallStagingHook()
+    {
+        DonQuixote_Init();
+
+        if (DonQuixote_StagingHooked)
+        {
+            return;
+        }
+
+        try
+        {
+            RitsuLibFramework.SubscribeLifecycle<RunSavedDataLobbyStagingEvent>(
+                DonQuixote_OnLobbyStaging, false);
+
+            DonQuixote_StagingHooked = true;
+
+            DonQuixoteModEntry.DonQuixote_Logger?.Info(
+                "[DonQuixote] lobby staging hook installed", 0);
+        }
+        catch (Exception DonQuixote_Exception)
+        {
+            DonQuixoteModEntry.DonQuixote_Logger?.Warn(
+                "[DonQuixote] lobby staging hook failed: " + DonQuixote_Exception.Message, 0);
+        }
+    }
+
+    private static void DonQuixote_OnLobbyStaging(RunSavedDataLobbyStagingEvent DonQuixote_Event)
+    {
+        if (DonQuixote_Event == null
+            || !DonQuixote_Event.IsHost
+            || DonQuixote_Event.Lobby == null
+            || DonQuixote_StagingBusy)
+        {
+            return;
+        }
+
+        try
+        {
+            DonQuixote_StagingBusy = true;
+            DonQuixote_Stage(DonQuixote_Event.Lobby);
+        }
+        catch (Exception DonQuixote_Exception)
+        {
+            DonQuixoteModEntry.DonQuixote_Logger?.Warn(
+                "[DonQuixote] lobby staging event failed: " + DonQuixote_Exception.Message, 0);
+        }
+        finally
+        {
+            DonQuixote_StagingBusy = false;
         }
     }
 
@@ -216,8 +314,16 @@ internal static class DonQuixoteRunSettingsSync
 
         if (!DonQuixote_Data.TryGet(DonQuixote_Run, out DonQuixoteRunSettings DonQuixote_Remote))
         {
-            // 主机还没把快照同步过来：先按本机设置跑，下一次调用会重新尝试。
-            return null;
+            // 主机还没把快照同步过来：按默认值跑（绝不按本机设置）。
+            // 按本机设置会让两端用不同开关计算护盾 / 流血 / 门槛，必然分叉。
+            if (!ReferenceEquals(DonQuixote_LastMissing, DonQuixote_Run))
+            {
+                DonQuixote_LastMissing = DonQuixote_Run;
+                DonQuixoteModEntry.DonQuixote_Logger?.Warn(
+                    "[DonQuixote] client has no host settings snapshot, using defaults", 0);
+            }
+
+            return DonQuixote_Defaults;
         }
 
         if (!ReferenceEquals(DonQuixote_LastRemote, DonQuixote_Run))
@@ -226,7 +332,9 @@ internal static class DonQuixoteRunSettingsSync
             DonQuixoteModEntry.DonQuixote_Logger?.Info(
                 "[DonQuixote] client using host settings: bleed=" + DonQuixote_Remote.BleedEnhancement
                 + " stage=" + DonQuixote_Remote.StageCardThreshold
-                + " feast=" + DonQuixote_Remote.FeastTurnLimitEnabled, 0);
+                + " feast=" + DonQuixote_Remote.FeastTurnLimitEnabled
+                + " defense=" + DonQuixote_Remote.WaveringAsDefense
+                + " sancho=" + DonQuixote_Remote.SanchoCrossover, 0);
         }
 
         return DonQuixote_Remote;
@@ -245,7 +353,8 @@ internal static class DonQuixoteRunSettingsSync
             && DonQuixote_A.WaveringAsDefense == DonQuixote_B.WaveringAsDefense
             && DonQuixote_A.Corruption == DonQuixote_B.Corruption
             && DonQuixote_A.ForeignEvents == DonQuixote_B.ForeignEvents
-            && DonQuixote_A.RefractionRail == DonQuixote_B.RefractionRail;
+            && DonQuixote_A.RefractionRail == DonQuixote_B.RefractionRail
+            && DonQuixote_A.SanchoCrossover == DonQuixote_B.SanchoCrossover;
     }
 }
 

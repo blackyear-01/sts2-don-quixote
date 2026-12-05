@@ -277,10 +277,12 @@ public static class DonQuixoteSettingsPage
         ?? DonQuixote_ReadBool(DonQuixote_WaveringDefenseBinding, false);
 
     /// <summary>
-    /// 是否启用桑丘联动（与 3764112372 的桑丘同队时给桑丘发「二代眷属-桑丘」）；读取失败时按默认（开启）处理。
+    /// 是否启用桑丘联动（与 3764112372 的桑丘同队时给桑丘施加「二代眷属-桑丘」）；读取失败时按默认（开启）处理。
+    /// 这项会改变战斗状态，所以同样走「本局生效设置」，避免两端一个发效果一个不发导致分叉。
     /// </summary>
     public static bool DonQuixote_SanchoCrossoverEnabled =>
-        DonQuixote_ReadBool(DonQuixote_SanchoCrossoverBinding, true);
+        DonQuixoteRunSettingsSync.DonQuixote_Current?.SanchoCrossover
+        ?? DonQuixote_ReadBool(DonQuixote_SanchoCrossoverBinding, true);
 
     /// <summary>
     /// 当前本机设置的一份快照（主机用它写入 run 存档，联机时客机跟随这份值）。
@@ -305,6 +307,7 @@ public static class DonQuixoteSettingsPage
             Corruption = DonQuixote_ReadBool(DonQuixote_CorruptionBinding, true),
             ForeignEvents = DonQuixote_ReadBool(DonQuixote_ForeignEventsBinding, true),
             RefractionRail = DonQuixote_ReadBool(DonQuixote_RailBinding, true),
+            SanchoCrossover = DonQuixote_ReadBool(DonQuixote_SanchoCrossoverBinding, true),
         };
     }
 

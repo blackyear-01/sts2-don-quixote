@@ -32,6 +32,11 @@ public static class DonQuixoteModEntry
         // 把存档导入新 RunState 的。冷启动直接点「继续游戏」时，如果槽位还没注册（以前是第一次用到才注册），
         // 导入会把我们的数据整段跳过 —— 表现就是「重新进入游戏后先古房后面的模组事件消失」。
         DonQuixoteRunSettingsSync.DonQuixote_Init();
+
+        // 联机时设置必须随「开局大厅暂存」一起发给客机；这件事要在 RitsuLib 构建快照载荷之前就位，
+        // 所以初始化时就装上暂存事件订阅（见 DonQuixote_InstallStagingHook 的注释）。
+        DonQuixoteRunSettingsSync.DonQuixote_InstallStagingHook();
+
         Events.DonQuixoteFollowUpStore.DonQuixote_Init();
 
         ModTypeDiscoveryHub.RegisterModAssembly(DonQuixote_ModId, DonQuixote_Assembly);
