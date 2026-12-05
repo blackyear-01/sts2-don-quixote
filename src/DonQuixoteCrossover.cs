@@ -6,11 +6,14 @@ using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Runs;
 using DonQuixote.Cards;
+using DonQuixote.Powers;
 
 namespace DonQuixote;
 
@@ -18,7 +21,8 @@ namespace DonQuixote;
 /// 跨模组联动（只改本模组、不改对方任何文件，全部靠运行时反射 + Harmony 接入）。
 ///
 /// 1. 桑丘联动：创意工坊 3764112372（模组 id <c>Donquixote</c>）的角色
-///    <c>DonquixoteMod.Donquixote</c> 在队时，战斗开始时给该角色发「二代眷属-桑丘」。
+///    <c>DonquixoteMod.Donquixote</c> 在队时，战斗开始时给该角色施加效果「二代眷属-桑丘」
+///    （<see cref="Powers.DonQuixotePowerSanchoKindred"/>；同名遗物保持原样，不做任何改动）。
 ///    可用模组设置关闭（默认开启）。
 /// 2. 乙骨忧太联动：创意工坊 3822270755（<c>YutaMod</c>）的仙台结界 Boss 战里，
 ///    石流龙喊出「领域展开」（对方在 <c>SendaiBattleBackground.EnterDomain</c> 里接演出）
@@ -36,6 +40,11 @@ internal static class DonQuixoteCrossover
     /// </summary>
     private const string DonQuixote_SanchoCharacterType = "DonquixoteMod.Donquixote";
 
+    /// <summary>
+    /// 桑丘模组里的「梦想」效果（每 10 层让卡牌多打出一次），靠反射施加。
+    /// </summary>
+    private const string DonQuixote_SanchoDreamType = "MegaCrit.Sts2.Core.Models.Powers.DonquixoteDreamPower";
+
     private const string DonQuixote_HarmonyId = "sts2.donquixote.crossover";
 
     private static readonly HarmonyLib.Harmony DonQuixote_Harmony = new(DonQuixote_HarmonyId);
@@ -45,22 +54,64 @@ internal static class DonQuixoteCrossover
     private static bool DonQuixote_YutaMissingLogged;
 
     /// <summary>
+    /// 还能在战斗开始时再找一次（模组可能比我们后加载）；只补一次，之后不再扫程序集。
+    /// </summary>
+    private static bool DonQuixote_YutaRetryAllowed = true;
+
+    /// <summary>
     /// 已经发过领域牌的这场战斗（同一场只发一次，读档重进也不重复刷）。
     /// </summary>
     private static object? DonQuixote_DomainCardCombat;
+
+    /// <summary>
+    /// 「梦想」找不到类型只提示一次（没装桑丘模组时每场战斗都提示太吵）。
+    /// </summary>
+    private static bool DonQuixote_SanchoDreamMissingLogged;
+
+    /// <summary>
+    /// 联动可用性探针只打一次（第一次战斗开始时，此时 ModelDb 一定已经建好）。
+    /// </summary>
+    private static bool DonQuixote_ProbeLogged;
 
     /// <summary>
     /// 战斗开始时的联动入口：顺手补装乙骨模组的补丁（对方可能比我们后加载）。
     /// </summary>
     internal static void DonQuixote_OnCombatStart(IRunState? DonQuixote_runState, ICombatState? DonQuixote_combatState)
     {
-        DonQuixote_TryInstallYuta();
-        DonQuixote_QueueSanchoRelic(DonQuixote_runState, DonQuixote_combatState);
+        // 进战斗时所有模组都已经加载完，这里再找一次就够了；之后不再重复扫程序集。
+        if (!DonQuixote_YutaInstalled && DonQuixote_YutaRetryAllowed)
+        {
+            DonQuixote_YutaRetryAllowed = false;
+            DonQuixote_TryInstallYuta();
+        }
+
+        DonQuixote_QueueSanchoKindred(DonQuixote_runState, DonQuixote_combatState);
+
+        if (!DonQuixote_ProbeLogged)
+        {
+            DonQuixote_ProbeLogged = true;
+
+            bool DonQuixote_kindredRegistered = false;
+            try
+            {
+                DonQuixote_kindredRegistered = ModelDb.AllPowers
+                    .Any(DonQuixote_candidate => DonQuixote_candidate is DonQuixotePowerSanchoKindred);
+            }
+            catch (Exception)
+            {
+            }
+
+            DonQuixoteModEntry.DonQuixote_Logger?.Info(
+                "[DonQuixote] crossover probe: sancho_character="
+                + (AccessTools.TypeByName(DonQuixote_SanchoCharacterType) != null)
+                + " dream_power=" + (AccessTools.TypeByName(DonQuixote_SanchoDreamType) != null)
+                + " sancho_kindred_registered=" + DonQuixote_kindredRegistered, 0);
+        }
     }
 
     // ───────────────────────── 桑丘联动 ─────────────────────────
 
-    private static void DonQuixote_QueueSanchoRelic(IRunState? DonQuixote_runState, ICombatState? DonQuixote_combatState)
+    private static void DonQuixote_QueueSanchoKindred(IRunState? DonQuixote_runState, ICombatState? DonQuixote_combatState)
     {
         try
         {
@@ -88,7 +139,7 @@ internal static class DonQuixoteCrossover
                 return;
             }
 
-            _ = DonQuixote_GrantSanchoRelicAsync(DonQuixote_runState);
+            _ = DonQuixote_GrantSanchoKindredAsync(DonQuixote_runState);
         }
         catch (Exception DonQuixote_Exception)
         {
@@ -97,11 +148,11 @@ internal static class DonQuixoteCrossover
         }
     }
 
-    private static async Task DonQuixote_GrantSanchoRelicAsync(IRunState DonQuixote_runState)
+    private static async Task DonQuixote_GrantSanchoKindredAsync(IRunState DonQuixote_runState)
     {
         try
         {
-            // 等战斗开始的其余钩子先跑完，避免在遍历钩子监听者的过程中改遗物表。
+            // 等战斗开始的其余钩子先跑完，避免在遍历钩子监听者的过程中改状态表。
             await Task.Delay(250);
 
             if (!DonQuixoteSettingsPage.DonQuixote_SanchoCrossoverEnabled)
@@ -116,22 +167,103 @@ internal static class DonQuixoteCrossover
                     continue;
                 }
 
-                if (DonQuixote_player.GetRelic<Relics.DonQuixoteSanchoFollower>() != null)
+                Creature? DonQuixote_creature = DonQuixote_player.Creature;
+                if (DonQuixote_creature == null || DonQuixote_creature.IsDead)
                 {
                     continue;
                 }
 
-                await Events.DonQuixoteEventHelper.DonQuixote_GrantRelic<Relics.DonQuixoteSanchoFollower>(
-                    DonQuixote_player);
+                if (DonQuixoteBloodMagic.DonQuixote_Find<DonQuixotePowerSanchoKindred>(DonQuixote_creature) != null)
+                {
+                    continue;
+                }
+
+                // 效果版本（不是遗物）：同名遗物保持原样，两套互不影响。
+                // 梦想会在 AfterApplied 里由本效果自己反射挂上。
+                await PowerCmd.Apply<DonQuixotePowerSanchoKindred>(
+                    new ThrowingPlayerChoiceContext(),
+                    DonQuixote_creature,
+                    1m,
+                    DonQuixote_creature,
+                    null,
+                    false);
 
                 DonQuixoteModEntry.DonQuixote_Logger?.Info(
-                    "[DonQuixote] sancho crossover: granted sancho_follower to net " + DonQuixote_player.NetId, 0);
+                    "[DonQuixote] sancho crossover: applied sancho_kindred power to net "
+                    + DonQuixote_player.NetId, 0);
             }
         }
         catch (Exception DonQuixote_Exception)
         {
             DonQuixoteModEntry.DonQuixote_Logger?.Warn(
                 "[DonQuixote] sancho crossover failed: " + DonQuixote_Exception.Message, 0);
+        }
+    }
+
+    /// <summary>
+    /// 反射给目标挂一层「梦想」（桑丘模组的 <c>DonquixoteDreamPower</c>）。
+    /// 对方模组没装、没加载或 ModelDb 里找不到这个 Power 时静默跳过。
+    /// </summary>
+    internal static async Task DonQuixote_ApplyDream(
+        Creature DonQuixote_target,
+        int DonQuixote_amount,
+        object DonQuixote_source)
+    {
+        if (DonQuixote_target == null || DonQuixote_target.IsDead || DonQuixote_amount <= 0)
+        {
+            return;
+        }
+
+        try
+        {
+            Type? DonQuixote_type = AccessTools.TypeByName(DonQuixote_SanchoDreamType);
+            if (DonQuixote_type == null)
+            {
+                if (!DonQuixote_SanchoDreamMissingLogged)
+                {
+                    DonQuixote_SanchoDreamMissingLogged = true;
+                    DonQuixoteModEntry.DonQuixote_Logger?.Info(
+                        "[DonQuixote] sancho crossover: DonquixoteDreamPower not loaded, skip dream", 0);
+                }
+                return;
+            }
+
+            // 幂等：联机时两端都会跑一遍战斗开始，已经有梦想就不再叠。
+            bool DonQuixote_already = DonQuixote_target.Powers != null
+                && DonQuixote_target.Powers.Any(
+                    DonQuixote_existing => DonQuixote_existing != null
+                        && DonQuixote_existing.GetType() == DonQuixote_type);
+            if (DonQuixote_already)
+            {
+                return;
+            }
+
+            // ModelDb 里的 canonical 实例（PowerCmd.Apply 需要未绑定的母本）。
+            PowerModel? DonQuixote_power = ModelDb.AllPowers
+                .FirstOrDefault(DonQuixote_candidate => DonQuixote_candidate?.GetType() == DonQuixote_type);
+            if (DonQuixote_power == null)
+            {
+                DonQuixoteModEntry.DonQuixote_Logger?.Warn(
+                    "[DonQuixote] sancho crossover: DonquixoteDreamPower has no ModelDb instance", 0);
+                return;
+            }
+
+            await PowerCmd.Apply(
+                new ThrowingPlayerChoiceContext(),
+                DonQuixote_power.ToMutable(),
+                DonQuixote_target,
+                DonQuixote_amount,
+                DonQuixote_target,
+                null,
+                false);
+
+            DonQuixoteModEntry.DonQuixote_Logger?.Info(
+                "[DonQuixote] sancho crossover: dream +" + DonQuixote_amount + " from " + DonQuixote_source, 0);
+        }
+        catch (Exception DonQuixote_Exception)
+        {
+            DonQuixoteModEntry.DonQuixote_Logger?.Warn(
+                "[DonQuixote] sancho crossover dream failed: " + DonQuixote_Exception.Message, 0);
         }
     }
 
@@ -292,13 +424,20 @@ internal static class DonQuixoteCrossover
 }
 
 /// <summary>
-/// 每次战斗开始都过一遍联动判定（桑丘发遗物；顺带补装乙骨模组的领域补丁）。
+/// 每次战斗开始都过一遍联动判定（桑丘施加「二代眷属-桑丘」效果；顺带补装乙骨模组的领域补丁）。
+///
+/// 注意：Harmony 是按**参数名**注入的，把参数写成 <c>DonQuixote_runState</c> 会报
+/// "Parameter not found" 让整个补丁应用失败（曾经因此让联动整轮没生效）。
+/// 所以这里用位置注入 <c>__0</c>/<c>__1</c>，再在体内改成带前缀的局部变量。
 /// </summary>
 [HarmonyPatch(typeof(Hook), nameof(Hook.BeforeCombatStart))]
 internal static class DonQuixoteCrossoverCombatStartPatch
 {
-    private static void Prefix(IRunState DonQuixote_runState, ICombatState DonQuixote_combatState)
+    private static void Prefix(IRunState __0, ICombatState __1)
     {
+        IRunState DonQuixote_runState = __0;
+        ICombatState DonQuixote_combatState = __1;
+
         DonQuixoteCrossover.DonQuixote_OnCombatStart(DonQuixote_runState, DonQuixote_combatState);
     }
 }

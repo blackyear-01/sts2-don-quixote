@@ -636,7 +636,9 @@ internal static class DonQuixoteBloodMagic
                 continue;
             }
 
-            if (DonQuixote_Find<DonQuixotePowerFollower>(DonQuixote_creature) != null)
+            // 桑丘联动的「二代眷属-桑丘」视为特殊眷属：只占一个眷属位，不参与「第三名变血袋」的转化顺序。
+            if (DonQuixote_Find<DonQuixotePowerFollower>(DonQuixote_creature) != null
+                || DonQuixote_Find<DonQuixotePowerSanchoKindred>(DonQuixote_creature) != null)
             {
                 DonQuixote_list.Add(DonQuixote_creature);
             }

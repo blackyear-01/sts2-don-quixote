@@ -34,6 +34,8 @@
   "DON_QUIXOTE_POWER_RESPONSIBILITY.description": "造成的基础伤害+20%，受到的基础伤害+20%。\n所有拥有[gold]眷属[/gold]的角色：堂吉诃德获得[gold]摇曳【血魔】[/gold]的技能会对其额外施加该技能层数一半（向上取整）的[gold]摇曳【血魔】[/gold]。",
   "DON_QUIXOTE_POWER_FOLLOWER.title": "眷属",
   "DON_QUIXOTE_POWER_FOLLOWER.description": "每使用1张卡，增加自身5级[red]流血[/red]、堂吉诃德获得5点[red]血宴[/red]；造成伤害时回复伤害10%的生命。\n场上最多两名[gold]眷属[/gold]，当场上有第三名时，最后转化的[gold]眷属[/gold]变为[gold]血袋[/gold]。",
+  "DON_QUIXOTE_POWER_SANCHO_KINDRED.title": "二代眷属-桑丘",
+  "DON_QUIXOTE_POWER_SANCHO_KINDRED.description": "每使用1张卡，增加自身2级[red]流血[/red]、堂吉诃德获得5点[red]血宴[/red]；造成伤害时回复伤害10%的生命。\n回合开始时，为自身和堂吉诃德施加2层[gold]摇曳【血魔】[/gold]。\n战斗开始时获得10层[gold]梦想[/gold]。\n视为特殊[gold]眷属[/gold]，占用一点场上眷属单位总数。",
   "DON_QUIXOTE_POWER_FEAST_TOTAL.title": "消耗血宴总数",
   "DON_QUIXOTE_POWER_FEAST_TOTAL.description": "当[red]血宴[/red]被消耗时，增加对应的数值。\n每1点[red]消耗血宴总数[/red]，拥有[red]流血[/red]词条的卡最终伤害+1%。",
   "DON_QUIXOTE_POWER_BLOOD_BAG.title": "血袋",
