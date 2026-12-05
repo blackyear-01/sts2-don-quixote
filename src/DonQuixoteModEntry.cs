@@ -28,6 +28,12 @@ public static class DonQuixoteModEntry
         // 设置页要在补丁安装前注册，act 列表补丁会实时读取其中的开关。
         DonQuixoteSettingsPage.DonQuixote_Register();
 
+        // run 存档槽位必须在这里就注册好：RitsuLib 是在 RunState.FromSerializable 里按「已注册的槽位」
+        // 把存档导入新 RunState 的。冷启动直接点「继续游戏」时，如果槽位还没注册（以前是第一次用到才注册），
+        // 导入会把我们的数据整段跳过 —— 表现就是「重新进入游戏后先古房后面的模组事件消失」。
+        DonQuixoteRunSettingsSync.DonQuixote_Init();
+        Events.DonQuixoteFollowUpStore.DonQuixote_Init();
+
         ModTypeDiscoveryHub.RegisterModAssembly(DonQuixote_ModId, DonQuixote_Assembly);
 
         RitsuLibFramework.EnsureGodotScriptsRegistered(DonQuixote_Assembly, DonQuixote_Logger);
@@ -46,6 +52,10 @@ public static class DonQuixoteModEntry
 
         // 兼容层：让创意工坊 3764112372（Donquixote）的资产拦截补丁跳过我们的资源路径。
         DonQuixoteForeignAssetGuard.DonQuixote_Install(DonQuixote_Logger);
+
+        // 跨模组联动：乙骨模组（仙台结界）的补丁只在对方已加载时才能装上，
+        // 装不上就等战斗开始时再试（见 DonQuixoteCrossoverCombatStartPatch）。
+        DonQuixoteCrossover.DonQuixote_TryInstallYuta();
     }
 
     /// <summary>

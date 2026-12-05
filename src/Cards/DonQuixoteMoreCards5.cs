@@ -546,6 +546,14 @@ public sealed class DonQuixoteDuelWithLance : ModCardTemplate, IDonQuixoteBloodF
         new DynamicVar("Duel", 1m),
     };
 
+    /// <summary>
+    /// 升级：费用 -1（血铸与决斗对象数值不变）。
+    /// </summary>
+    protected override void OnUpgrade()
+    {
+        EnergyCost.UpgradeBy(-1);
+    }
+
     protected override async Task OnPlay(PlayerChoiceContext DonQuixote_ctx, CardPlay DonQuixote_play)
     {
         if (Owner?.Creature == null)

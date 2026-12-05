@@ -33,7 +33,7 @@
   "DON_QUIXOTE_POWER_RESPONSIBILITY.title": "Responsibility",
   "DON_QUIXOTE_POWER_RESPONSIBILITY.description": "Deals and takes +20% base damage.\nWhenever Don Quixote gains [gold]Shimmering【Bloodfiend】[/gold], each character with [gold]Kindred[/gold] also gains half that amount (rounded up).",
   "DON_QUIXOTE_POWER_FOLLOWER.title": "Kindred",
-  "DON_QUIXOTE_POWER_FOLLOWER.description": "Whenever a card is played, this unit loses 5 HP and Don Quixote gains 5 [red]Bloodfeast[/red]; heals 10% of the damage it deals.\nAt most two [gold]Kindred[/gold] may exist; when a third appears, the most recently converted Kindred becomes a [gold]Blood Bag[/gold].",
+  "DON_QUIXOTE_POWER_FOLLOWER.description": "Whenever a card is played, this unit gains 5 [red]Bleed[/red] and Don Quixote gains 5 [red]Bloodfeast[/red]; heals 10% of the damage it deals.\nAt most two [gold]Kindred[/gold] may exist; when a third appears, the most recently converted Kindred becomes a [gold]Blood Bag[/gold].",
   "DON_QUIXOTE_POWER_FEAST_TOTAL.title": "Total Bloodfeast Spent",
   "DON_QUIXOTE_POWER_FEAST_TOTAL.description": "Increases whenever [red]Bloodfeast[/red] is spent.\nEach point of [red]Total Bloodfeast Spent[/red] gives cards with the [red]Bleed[/red] keyword +1% final damage.",
   "DON_QUIXOTE_POWER_BLOOD_BAG.title": "Blood Bag",

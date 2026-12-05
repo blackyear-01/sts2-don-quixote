@@ -62,6 +62,12 @@ public sealed class DonQuixoteSettings
     /// 开启后受敏捷与防御类附魔影响、获得时立即给等量护盾，结算时机改为我方回合开始时。
     /// </summary>
     public bool EnableWaveringAsDefense { get; set; }
+
+    /// <summary>
+    /// 桑丘联动（创意工坊 3764112372 的「Donquixote」模组角色），默认开启。
+    /// 开启后与桑丘同队时，战斗开始时桑丘获得「二代眷属-桑丘」。
+    /// </summary>
+    public bool EnableSanchoCrossover { get; set; } = true;
 }
 
 /// <summary>
@@ -160,6 +166,13 @@ public static class DonQuixoteSettingsPage
         SaveScope.Global,
         static s => s.EnableWaveringAsDefense,
         static (s, v) => s.EnableWaveringAsDefense = v);
+
+    private static readonly ModSettingsValueBinding<DonQuixoteSettings, bool> DonQuixote_SanchoCrossoverBinding = new(
+        DonQuixoteModEntry.DonQuixote_ModId,
+        DonQuixote_DataKey,
+        SaveScope.Global,
+        static s => s.EnableSanchoCrossover,
+        static (s, v) => s.EnableSanchoCrossover = v);
 
     /// <summary>
     /// 当前是否启用第四层；读取失败时按默认（开启）处理。
@@ -262,6 +275,12 @@ public static class DonQuixoteSettingsPage
     public static bool DonQuixote_WaveringAsDefense =>
         DonQuixoteRunSettingsSync.DonQuixote_Current?.WaveringAsDefense
         ?? DonQuixote_ReadBool(DonQuixote_WaveringDefenseBinding, false);
+
+    /// <summary>
+    /// 是否启用桑丘联动（与 3764112372 的桑丘同队时给桑丘发「二代眷属-桑丘」）；读取失败时按默认（开启）处理。
+    /// </summary>
+    public static bool DonQuixote_SanchoCrossoverEnabled =>
+        DonQuixote_ReadBool(DonQuixote_SanchoCrossoverBinding, true);
 
     /// <summary>
     /// 当前本机设置的一份快照（主机用它写入 run 存档，联机时客机跟随这份值）。
@@ -418,7 +437,14 @@ public static class DonQuixoteSettingsPage
                         "foreign_events",
                         ModSettingsText.Literal("非本模组角色仍启用特殊事件"),
                         DonQuixote_ForeignEventsBinding,
-                        ModSettingsText.Literal("关闭后单人游戏非堂吉诃德角色将不再经历本模组特殊事件"))));
+                        ModSettingsText.Literal("关闭后单人游戏非堂吉诃德角色将不再经历本模组特殊事件")))
+                .AddSection("crossover", section => section
+                    .WithTitle(ModSettingsText.Literal("联动"))
+                    .AddToggle(
+                        "sancho_crossover",
+                        ModSettingsText.Literal("桑丘联动"),
+                        DonQuixote_SanchoCrossoverBinding,
+                        ModSettingsText.Literal("开启后，与创意工坊模组 3764112372（桑丘）的角色同队时，战斗开始时桑丘获得「二代眷属-桑丘」"))));
 
             DonQuixoteModEntry.DonQuixote_Logger?.Info("[DonQuixote] settings page registered", 0);
         }

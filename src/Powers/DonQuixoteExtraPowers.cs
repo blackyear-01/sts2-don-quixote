@@ -259,11 +259,14 @@ public sealed class DonQuixotePowerResponsibility : ModPowerTemplate
 }
 
 /// <summary>
-/// 眷属：每使用 1 张卡自身失去 5 点生命、堂吉诃德获得 5 点血宴。
+/// 眷属：每使用 1 张卡增加自身 5 级流血、堂吉诃德获得 5 点血宴。
 /// </summary>
 public sealed class DonQuixotePowerFollower : ModPowerTemplate
 {
-    public const int DonQuixote_HpPerCard = 5;
+    /// <summary>
+    /// 每打出一张卡给眷属自身增加的流血强度（层数不变）。
+    /// </summary>
+    public const int DonQuixote_BleedPerCard = 5;
 
     public const int DonQuixote_FeastPerCard = 5;
 
@@ -283,9 +286,14 @@ public sealed class DonQuixotePowerFollower : ModPowerTemplate
             return;
         }
 
-        await CreatureCmd.Damage(
-            DonQuixote_choiceContext, Owner, DonQuixote_HpPerCard, ValueProp.Unblockable,
-            Owner, (CardModel)null, (CardPlay)null);
+        // 施加的是「流血强度」，层数不动：眷属越打越「血债缠身」。
+        await DonQuixoteBloodMagic.DonQuixote_ApplyBleed(
+            DonQuixote_choiceContext,
+            Owner,
+            Applier ?? Owner,
+            DonQuixote_cardPlay.Card,
+            DonQuixote_BleedPerCard,
+            0);
 
         // 血宴给「施加眷属的人」（谁转化的谁拿），取不到才回退到场上那名堂吉诃德。
         Creature DonQuixote_receiver = Applier

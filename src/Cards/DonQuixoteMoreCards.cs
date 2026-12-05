@@ -467,7 +467,7 @@ public sealed class DonQuixoteBloodBackflow : DonQuixoteBloodFeastCard
 }
 
 /// <summary>
-/// 眷属转化（联机）：3 费，对一名友方施加 1 层眷属，消耗（升级后不再消耗）。
+/// 眷属转化（联机）：2 费技能，虚无，对一名友方施加 1 层眷属，消耗（升级后不再消耗）。
 /// </summary>
 [RegisterCard(typeof(DonQuixoteCardPool))]
 public sealed class DonQuixoteFollowerConversion : ModCardTemplate
@@ -478,13 +478,17 @@ public sealed class DonQuixoteFollowerConversion : ModCardTemplate
     public override string CustomPortraitPath => "res://DonQuixote/images/cards/follower_conversion.png";
 
     public DonQuixoteFollowerConversion()
-        : base(3, CardType.Skill, CardRarity.Rare, TargetType.AnyAlly)
+        : base(2, CardType.Skill, CardRarity.Rare, TargetType.AnyAlly)
     {
     }
 
     public override CardMultiplayerConstraint MultiplayerConstraint => CardMultiplayerConstraint.MultiplayerOnly;
 
-    public override IEnumerable<CardKeyword> CanonicalKeywords => new[] { CardKeyword.Exhaust };
+    public override IEnumerable<CardKeyword> CanonicalKeywords => new[]
+    {
+        CardKeyword.Ethereal,
+        CardKeyword.Exhaust,
+    };
 
     protected override void OnUpgrade()
     {
