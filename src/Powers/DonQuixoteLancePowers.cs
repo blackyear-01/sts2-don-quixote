@@ -78,6 +78,9 @@ public sealed class DonQuixotePowerKnightProtection : ModPowerTemplate
 
 /// <summary>
 /// 「用鲜血荡涤前路」提供的状态：让「饱食鲜血的长枪」打到全体敌人。
+///
+/// 层数 = 这张卡本场战斗的打出次数：≥1 层即有群攻；多出来的层数（次数 - 1）
+/// 按「重放」叠到「饱食鲜血的长枪」上（见 <see cref="DonQuixoteLance.DonQuixote_BloodSweepReplayCount"/>）。
 /// </summary>
 public sealed class DonQuixotePowerBloodSweep : ModPowerTemplate
 {

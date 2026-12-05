@@ -421,7 +421,8 @@ public sealed class DonQuixoteKnightlyProtection : ModCardTemplate, IDonQuixoteC
 }
 
 /// <summary>
-/// 用鲜血荡涤前路（如骑士般提供保护的堕落版）：1 费能力，饱食鲜血的长枪攻击全体敌人。
+/// 用鲜血荡涤前路（如骑士般提供保护的堕落版）：1 费能力。
+/// 第一次打出让「饱食鲜血的长枪」攻击全体敌人，之后每打出一次再给它叠 1 层重放。
 /// </summary>
 [RegisterCard(typeof(DonQuixoteCardPool))]
 public sealed class DonQuixoteBloodSweep : ModCardTemplate, IDonQuixoteCorruptedCard, IDonQuixoteBloodForgeCard
@@ -469,7 +470,14 @@ public sealed class DonQuixoteBloodSweep : ModCardTemplate, IDonQuixoteCorrupted
             DonQuixote_ctx, Owner, DynamicVars["Forge"].IntValue, this);
         await DonQuixoteLance.DonQuixote_Technique(DonQuixote_ctx, Owner, DynamicVars["Technique"].IntValue, this);
         await DonQuixoteLance.DonQuixote_Amplify(DonQuixote_ctx, Owner, DynamicVars["Amplify"].IntValue, this);
+
+        // 这张卡的「打出次数」就记在这个状态的层数上：
+        // 第 1 次打出 = 1 层（饱食鲜血的长枪获得群攻），之后每打一次 +1 层，
+        // 多出来的层数按「重放」叠到长枪上（见 DonQuixote_BloodSweepReplayCount）。
         await PowerCmd.Apply<DonQuixotePowerBloodSweep>(DonQuixote_ctx, Owner.Creature, 1m, Owner.Creature, this, false);
+
+        // 状态刚变了，立刻把重放同步到牌堆里的长枪上（卡面也会跟着刷新）。
+        DonQuixoteLance.DonQuixote_RefreshLanceStats(Owner);
     }
 }
 

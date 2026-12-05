@@ -153,6 +153,14 @@ internal static class DonQuixoteCorruption
 
             await CardCmd.Transform(DonQuixote_card, DonQuixote_replacement, CardPreviewStyle.None);
 
+            // 长枪之间互相转化（骑士长枪 ⇄ 饱食鲜血的长枪）：新卡是全新实例，
+            // 把卡面数值与「重放」重新同步上去（重放取自「用鲜血荡涤前路」的状态层数）。
+            if (DonQuixote_replacement is DonQuixote.Cards.DonQuixoteKnightLance
+                or DonQuixote.Cards.DonQuixoteBloodFeastLance)
+            {
+                DonQuixoteLance.DonQuixote_RefreshLanceStats(DonQuixote_owner);
+            }
+
             if (DonQuixote_enchantment != null && DonQuixote_replacement.Enchantment == null)
             {
                 EnchantmentModel DonQuixote_fresh = DonQuixote_enchantment.CanonicalInstance != null

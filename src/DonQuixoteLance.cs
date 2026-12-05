@@ -72,6 +72,18 @@ public static class DonQuixoteLance
         return DonQuixoteBloodMagic.DonQuixote_AmountOf<DonQuixotePowerBloodSweep>(DonQuixote_creature) > 0;
     }
 
+    /// <summary>
+    /// 「用鲜血荡涤前路」带来的长枪重放次数 = 该卡的打出次数 - 1
+    /// （第一次打出只让长枪群攻，之后每打一次再叠 1 层重放）。
+    ///
+    /// 打出次数记在 <see cref="DonQuixotePowerBloodSweep"/> 的层数上，是这场战斗内的累计值。
+    /// </summary>
+    public static int DonQuixote_BloodSweepReplayCount(Creature DonQuixote_creature)
+    {
+        int DonQuixote_plays = DonQuixoteBloodMagic.DonQuixote_AmountOf<DonQuixotePowerBloodSweep>(DonQuixote_creature);
+        return DonQuixote_plays > 1 ? DonQuixote_plays - 1 : 0;
+    }
+
     public static async Task DonQuixote_Forge(
         PlayerChoiceContext DonQuixote_ctx, Player DonQuixote_player, int DonQuixote_amount, CardModel DonQuixote_source)
     {
@@ -251,6 +263,13 @@ public static class DonQuixoteLance
                         DonQuixote_SetDisplay(DonQuixote_card, "Hits", 1m + DonQuixote_technique);
                         DonQuixote_SetDisplay(DonQuixote_card, "Triggers", 1m + DonQuixote_amplify);
                         DonQuixote_SetDisplay(DonQuixote_card, "Bleed", 1m + DonQuixote_technique + DonQuixote_amplify);
+
+                        // 「用鲜血荡涤前路」第二次及以后每次打出：饱食鲜血的长枪叠 1 层重放。
+                        int DonQuixote_sweepReplay = DonQuixote_BloodSweepReplayCount(DonQuixote_owner);
+                        if (DonQuixote_card.BaseReplayCount != DonQuixote_sweepReplay)
+                        {
+                            DonQuixote_card.BaseReplayCount = DonQuixote_sweepReplay;
+                        }
                     }
                 }
             }

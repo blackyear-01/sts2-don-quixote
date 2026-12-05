@@ -111,7 +111,7 @@
   "DON_QUIXOTE_CARD_DON_QUIXOTE_KNIGHTLY_PROTECTION.title": "如骑士般提供保护",
   "DON_QUIXOTE_CARD_DON_QUIXOTE_KNIGHTLY_PROTECTION.description": "[gold]堕落[/gold] {Corruption:diff()}。\n[gold]血铸[/gold] {Forge:diff()}。\n[gold]技巧[/gold] {Technique:diff()}。\n[gold]增幅[/gold] {Amplify:diff()}。\n「骑士长枪」获得1层[gold]重放[/gold]。",
   "DON_QUIXOTE_CARD_DON_QUIXOTE_BLOOD_SWEEP.title": "用鲜血荡涤前路",
-  "DON_QUIXOTE_CARD_DON_QUIXOTE_BLOOD_SWEEP.description": "[gold]血铸[/gold] {Forge:diff()}。\n[gold]技巧[/gold] {Technique:diff()}。\n[gold]增幅[/gold] {Amplify:diff()}。\n「饱食鲜血的长枪」现在会对所有敌人造成伤害。",
+  "DON_QUIXOTE_CARD_DON_QUIXOTE_BLOOD_SWEEP.description": "[gold]血铸[/gold] {Forge:diff()}。\n[gold]技巧[/gold] {Technique:diff()}。\n[gold]增幅[/gold] {Amplify:diff()}。\n「饱食鲜血的长枪」现在会对所有敌人造成伤害。\n后续每次打出获得[gold]重放[/gold]1。",
   "DON_QUIXOTE_CARD_DON_QUIXOTE_BLOOD_RECAST.title": "鲜血重铸",
   "DON_QUIXOTE_CARD_DON_QUIXOTE_BLOOD_RECAST.description": "每消耗6点[gold]硬血[/gold]，[gold]血铸[/gold]1{IfUpgraded:show:，[gold]增幅[/gold]1|次}。",
   "DON_QUIXOTE_CARD_DON_QUIXOTE_DREADFUL_DISEASE.title": "无法摆脱的可怖的疾病",

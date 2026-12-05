@@ -111,7 +111,7 @@
   "DON_QUIXOTE_CARD_DON_QUIXOTE_KNIGHTLY_PROTECTION.title": "Protect Like A Knight",
   "DON_QUIXOTE_CARD_DON_QUIXOTE_KNIGHTLY_PROTECTION.description": "[gold]Corruption[/gold] {Corruption:diff()}.\n[gold]Bloodforge[/gold] {Forge:diff()}.\n[gold]Technique[/gold] {Technique:diff()}.\n[gold]Amplify[/gold] {Amplify:diff()}.\nKnight's Lance gains 1 [gold]Replay[/gold].",
   "DON_QUIXOTE_CARD_DON_QUIXOTE_BLOOD_SWEEP.title": "Cleanse The Path With Blood",
-  "DON_QUIXOTE_CARD_DON_QUIXOTE_BLOOD_SWEEP.description": "[gold]Bloodforge[/gold] {Forge:diff()}.\n[gold]Technique[/gold] {Technique:diff()}.\n[gold]Amplify[/gold] {Amplify:diff()}.\nLance Gorged On Blood now hits all enemies.",
+  "DON_QUIXOTE_CARD_DON_QUIXOTE_BLOOD_SWEEP.description": "[gold]Bloodforge[/gold] {Forge:diff()}.\n[gold]Technique[/gold] {Technique:diff()}.\n[gold]Amplify[/gold] {Amplify:diff()}.\nLance Gorged On Blood now hits all enemies.\nEach subsequent play grants 1 [gold]Replay[/gold].",
   "DON_QUIXOTE_CARD_DON_QUIXOTE_BLOOD_RECAST.title": "Blood Recast",
   "DON_QUIXOTE_CARD_DON_QUIXOTE_BLOOD_RECAST.description": "Whenever you spend 6 [gold]Hardblood[/gold], [gold]Bloodforge[/gold] 1{IfUpgraded:show: and [gold]Amplify[/gold] 1|}.",
   "DON_QUIXOTE_CARD_DON_QUIXOTE_DREADFUL_DISEASE.title": "The Inescapable Dreadful Disease",
