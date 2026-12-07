@@ -47,10 +47,10 @@ public sealed class DonQuixoteSettings
     public int FeastTurnLimit { get; set; } = 100;
 
     /// <summary>
-    /// 是否启用「代码击杀」（La Sangre 直接斩杀），默认开启。
+    /// 是否启用「代码击杀」（La Sangre 直接斩杀），默认关闭。
     /// 关闭后该卡不再出现在卡牌奖励与商店里。
     /// </summary>
-    public bool EnableCodeKill { get; set; } = true;
+    public bool EnableCodeKill { get; set; }
 
     /// <summary>
     /// 场地卡获取门槛：消耗血宴总数每满 N 点，初始遗物发一张「幸福笑容如鲜花般绽放之地」（100-1000）。
@@ -68,6 +68,18 @@ public sealed class DonQuixoteSettings
     /// 开启后与桑丘同队时，战斗开始时桑丘获得「二代眷属-桑丘」。
     /// </summary>
     public bool EnableSanchoCrossover { get; set; } = true;
+
+    /// <summary>
+    /// 非巴里战是否也启用「情感等级」，默认关闭。
+    /// 只有在击败过一次白月骑士（巴里）之后才允许开启。
+    /// </summary>
+    public bool EnableEmotionLevelAnywhere { get; set; }
+
+    /// <summary>
+    /// 是否已经击败过白月骑士（巴里）。这是跨存档的永久记录，用来解锁
+    /// <see cref="EnableEmotionLevelAnywhere"/>。
+    /// </summary>
+    public bool BarryDefeated { get; set; }
 }
 
 /// <summary>
@@ -174,6 +186,20 @@ public static class DonQuixoteSettingsPage
         static s => s.EnableSanchoCrossover,
         static (s, v) => s.EnableSanchoCrossover = v);
 
+    private static readonly ModSettingsValueBinding<DonQuixoteSettings, bool> DonQuixote_EmotionLevelBinding = new(
+        DonQuixoteModEntry.DonQuixote_ModId,
+        DonQuixote_DataKey,
+        SaveScope.Global,
+        static s => s.EnableEmotionLevelAnywhere,
+        static (s, v) => s.EnableEmotionLevelAnywhere = v);
+
+    private static readonly ModSettingsValueBinding<DonQuixoteSettings, bool> DonQuixote_BarryDefeatedBinding = new(
+        DonQuixoteModEntry.DonQuixote_ModId,
+        DonQuixote_DataKey,
+        SaveScope.Global,
+        static s => s.BarryDefeated,
+        static (s, v) => s.BarryDefeated = v);
+
     /// <summary>
     /// 当前是否启用第四层；读取失败时按默认（开启）处理。
     /// </summary>
@@ -240,11 +266,11 @@ public static class DonQuixoteSettingsPage
     }
 
     /// <summary>
-    /// 是否启用代码击杀；读取失败时按默认（开启）处理。
+    /// 是否启用代码击杀；读取失败时按默认（关闭）处理。
     /// </summary>
     public static bool DonQuixote_CodeKillEnabled =>
         DonQuixoteRunSettingsSync.DonQuixote_Current?.CodeKill
-        ?? DonQuixote_ReadBool(DonQuixote_CodeKillBinding, true);
+        ?? DonQuixote_ReadBool(DonQuixote_CodeKillBinding, false);
 
     /// <summary>
     /// 场地卡获取门槛，读取时夹到 100-1000；读取失败时按 325 处理。
@@ -285,6 +311,46 @@ public static class DonQuixoteSettingsPage
         ?? DonQuixote_ReadBool(DonQuixote_SanchoCrossoverBinding, true);
 
     /// <summary>
+    /// 非巴里战是否也启用「情感等级」；读取失败时按默认（关闭）处理。
+    /// 这项会改变战斗状态（给玩家挂状态），所以同样走「本局生效设置」。
+    /// </summary>
+    public static bool DonQuixote_EmotionLevelAnywhereEnabled =>
+        DonQuixoteRunSettingsSync.DonQuixote_Current?.EmotionLevelAnywhere
+        ?? DonQuixote_ReadBool(DonQuixote_EmotionLevelBinding, false);
+
+    /// <summary>
+    /// 是否已经击败过白月骑士（巴里）——只有为 true 时设置页里那个开关才能被打开。
+    /// </summary>
+    public static bool DonQuixote_BarryDefeated =>
+        DonQuixote_ReadBool(DonQuixote_BarryDefeatedBinding, false);
+
+    /// <summary>
+    /// 记下「已击败巴里」这条永久进度（跨存档，写进模组自己的 settings.json）。
+    /// 只在第一次击败时写盘，之后直接返回。
+    /// </summary>
+    public static void DonQuixote_MarkBarryDefeated()
+    {
+        try
+        {
+            if (DonQuixote_BarryDefeated)
+            {
+                return;
+            }
+
+            DonQuixote_BarryDefeatedBinding.Write(true);
+            DonQuixote_BarryDefeatedBinding.Save();
+
+            DonQuixoteModEntry.DonQuixote_Logger?.Info(
+                "[DonQuixote] barry defeated once: emotion-level-anywhere unlocked", 0);
+        }
+        catch (Exception DonQuixote_Exception)
+        {
+            DonQuixoteModEntry.DonQuixote_Logger?.Warn(
+                "[DonQuixote] failed to record barry defeat: " + DonQuixote_Exception.Message, 0);
+        }
+    }
+
+    /// <summary>
     /// 当前本机设置的一份快照（主机用它写入 run 存档，联机时客机跟随这份值）。
     /// </summary>
     public static DonQuixoteRunSettings DonQuixote_Snapshot()
@@ -298,7 +364,7 @@ public static class DonQuixoteSettingsPage
                 DonQuixote_ReadInt(DonQuixote_FeastTurnLimitValueBinding, 100),
                 DonQuixote_FeastTurnLimitMin,
                 DonQuixote_FeastTurnLimitMax),
-            CodeKill = DonQuixote_ReadBool(DonQuixote_CodeKillBinding, true),
+            CodeKill = DonQuixote_ReadBool(DonQuixote_CodeKillBinding, false),
             StageCardThreshold = DonQuixote_Clamp(
                 DonQuixote_ReadInt(DonQuixote_StageThresholdBinding, 325),
                 DonQuixote_StageThresholdMin,
@@ -308,6 +374,7 @@ public static class DonQuixoteSettingsPage
             ForeignEvents = DonQuixote_ReadBool(DonQuixote_ForeignEventsBinding, true),
             RefractionRail = DonQuixote_ReadBool(DonQuixote_RailBinding, true),
             SanchoCrossover = DonQuixote_ReadBool(DonQuixote_SanchoCrossoverBinding, true),
+            EmotionLevelAnywhere = DonQuixote_ReadBool(DonQuixote_EmotionLevelBinding, false),
         };
     }
 
@@ -417,7 +484,15 @@ public static class DonQuixoteSettingsPage
                         "wavering_as_defense",
                         ModSettingsText.Literal("摇曳【血魔】视为特殊防御"),
                         DonQuixote_WaveringDefenseBinding,
-                        ModSettingsText.Literal("开启后摇曳【血魔】将会受到与防御相关的附魔和敏捷影响，且获得时直接等量的护盾值，触发时机更改为我方回合开始时")))
+                        ModSettingsText.Literal("开启后摇曳【血魔】将会受到与防御相关的附魔和敏捷影响，且获得时直接等量的护盾值，触发时机更改为我方回合开始时"))
+                    .AddToggle(
+                        "emotion_level_anywhere",
+                        ModSettingsText.Literal("非巴里战启用情感等级"),
+                        DonQuixote_EmotionLevelBinding,
+                        ModSettingsText.Literal("在非巴里战启用情感等级，只有在击败一次巴里后才能开启"))
+                    .WithEntryEnabledWhen(
+                        "emotion_level_anywhere",
+                        static () => DonQuixote_BarryDefeated))
                 .AddSection("cards", section => section
                     .WithTitle(ModSettingsText.Literal("卡牌"))
                     .AddToggle(

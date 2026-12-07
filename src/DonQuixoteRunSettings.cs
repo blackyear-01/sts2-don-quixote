@@ -43,6 +43,11 @@ public sealed class DonQuixoteRunSettings
     public bool RefractionRail { get; set; } = true;
 
     public bool SanchoCrossover { get; set; } = true;
+
+    /// <summary>
+    /// 非巴里战是否也启用「情感等级」。
+    /// </summary>
+    public bool EmotionLevelAnywhere { get; set; }
 }
 
 /// <summary>
@@ -402,7 +407,8 @@ internal static class DonQuixoteRunSettingsSync
             && DonQuixote_A.Corruption == DonQuixote_B.Corruption
             && DonQuixote_A.ForeignEvents == DonQuixote_B.ForeignEvents
             && DonQuixote_A.RefractionRail == DonQuixote_B.RefractionRail
-            && DonQuixote_A.SanchoCrossover == DonQuixote_B.SanchoCrossover;
+            && DonQuixote_A.SanchoCrossover == DonQuixote_B.SanchoCrossover
+            && DonQuixote_A.EmotionLevelAnywhere == DonQuixote_B.EmotionLevelAnywhere;
     }
 }
 
