@@ -117,7 +117,7 @@ internal static class DonQuixoteRunSettingsSync
 
         try
         {
-            if (!DonQuixote_Stage(DonQuixote_Lobby))
+            if (!DonQuixote_Stage(DonQuixote_Lobby, null))
             {
                 return;
             }
@@ -136,8 +136,14 @@ internal static class DonQuixoteRunSettingsSync
 
     /// <summary>
     /// 把本机设置写进大厅暂存（不触发暂存事件，避免和事件订阅互相递归）。
+    ///
+    /// <paramref name="DonQuixote_IsHost"/> 为 null 时才去问 <see cref="RunManager"/>。
+    /// 之所以要能从外面传进来：<c>BeginRunForAllPlayers</c> 的 Prefix（也就是
+    /// <c>Committing</c> 这一次构建载荷的时机）早于 <c>RunManager.SetUpNewMultiplayer</c>，
+    /// 那时候 <c>RunManager.Instance.NetService</c> 还没挂上本局的服务（null 或者不是 Host），
+    /// 用现场判断会把唯一有效的那次写入丢掉，客机就永远收不到设置。
     /// </summary>
-    private static bool DonQuixote_Stage(StartRunLobby DonQuixote_Lobby)
+    private static bool DonQuixote_Stage(StartRunLobby DonQuixote_Lobby, bool? DonQuixote_IsHost)
     {
         DonQuixote_Init();
 
@@ -146,14 +152,36 @@ internal static class DonQuixoteRunSettingsSync
             return false;
         }
 
-        if (RunManager.Instance?.NetService?.Type != NetGameType.Host)
+        bool DonQuixote_Host = DonQuixote_IsHost
+            ?? (RunManager.Instance?.NetService?.Type != NetGameType.Client
+                && (DonQuixote_Lobby.NetService?.Type == NetGameType.Host
+                    || RunManager.Instance?.NetService?.Type == NetGameType.Host));
+
+        if (!DonQuixote_Host)
         {
             return false;
         }
 
-        DonQuixote_Data.Lobby.Set(DonQuixote_Lobby, DonQuixoteSettingsPage.DonQuixote_Snapshot());
+        DonQuixoteRunSettings DonQuixote_Value = DonQuixoteSettingsPage.DonQuixote_Snapshot();
+        DonQuixote_Data.Lobby.Set(DonQuixote_Lobby, DonQuixote_Value);
+
+        if (!DonQuixote_StageLogged)
+        {
+            DonQuixote_StageLogged = true;
+            DonQuixoteModEntry.DonQuixote_Logger?.Info(
+                "[DonQuixote] settings staged for payload: defense=" + DonQuixote_Value.WaveringAsDefense
+                + " bleed=" + DonQuixote_Value.BleedEnhancement
+                + " sancho=" + DonQuixote_Value.SanchoCrossover, 0);
+        }
+
         return true;
     }
+
+    private static bool DonQuixote_StageLogged;
+
+    private static bool DonQuixote_CommittingLogged;
+
+    private static bool DonQuixote_NoRunLogged;
 
     /// <summary>
     /// 订阅 RitsuLib 的大厅暂存事件：只要还在大厅里、且我们是主机，就在
@@ -199,7 +227,20 @@ internal static class DonQuixoteRunSettingsSync
         try
         {
             DonQuixote_StagingBusy = true;
-            DonQuixote_Stage(DonQuixote_Event.Lobby);
+
+            if (DonQuixote_Event.Reason == RunSavedDataLobbyStagingReason.Committing
+                && !DonQuixote_CommittingLogged)
+            {
+                DonQuixote_CommittingLogged = true;
+                DonQuixoteModEntry.DonQuixote_Logger?.Info(
+                    "[DonQuixote] staging event: reason=Committing host=" + DonQuixote_Event.IsHost, 0);
+            }
+
+            // 事件自己声明了「谁是主机」，直接用这个判断。
+            // 这里不要再看 RunManager：Committing 发生在 BeginRunForAllPlayers 的 Prefix，
+            // 那一刻 RunManager 还没挂上本局的 NetService，判断会误判成「我不是主机」，
+            // 于是这次（唯一有效的一次）写入被跳掉，客机只能拿到空载荷。
+            DonQuixote_Stage(DonQuixote_Event.Lobby, DonQuixote_Event.IsHost);
         }
         catch (Exception DonQuixote_Exception)
         {
@@ -295,6 +336,13 @@ internal static class DonQuixoteRunSettingsSync
         RunState DonQuixote_Run = DonQuixote_GetRunState(DonQuixote_Manager);
         if (DonQuixote_Run == null)
         {
+            if (!DonQuixote_NoRunLogged)
+            {
+                DonQuixote_NoRunLogged = true;
+                DonQuixoteModEntry.DonQuixote_Logger?.Info(
+                    "[DonQuixote] run settings skipped: no run state yet", 0);
+            }
+
             return null;
         }
 
