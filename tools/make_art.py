@@ -351,36 +351,10 @@ DonQuixote_coin_square.paste(
 save(DonQuixote_coin_square.resize((64, 64), Image.LANCZOS), 'enchantment_coin.png')
 
 # ===== 卡框 / 能量图标 / 新状态图标（2026-11-05 追加）=====
-# 卡框：资源\人物\卡面1.png（普通卡）、卡面2.png（堕落卡），缩放成原版卡框尺寸 598x844
-CARD_FRAME_SIZE = (598, 844)
-
-# 卡框的「插画窗口」必须抠成透明，否则会盖住 NCard 的 Portrait 节点（Frame 在场景里比 Portrait 靠后）。
-# 窗口坐标由原版 scenes/cards/card.tscn 反算：
-#   Frame  rect = 300 x 422（-150..150, -211..211）
-#   Portrait rect = 250 x 190（-125..125, -168..22）
-# 所以窗口在 598x844 贴图里的像素范围是 x 50..548、y 86..466。
-CARD_FRAME_WINDOW = (50, 86, 548, 466)
-CARD_FRAME_WINDOW_RADIUS = 12
-
-
-def DonQuixote_punch_portrait_window(DonQuixote_img):
-    from PIL import ImageDraw
-    DonQuixote_mask = Image.new("L", DonQuixote_img.size, 0)
-    ImageDraw.Draw(DonQuixote_mask).rounded_rectangle(
-        CARD_FRAME_WINDOW, radius=CARD_FRAME_WINDOW_RADIUS, fill=255)
-    DonQuixote_alpha = DonQuixote_img.getchannel("A")
-    DonQuixote_alpha = Image.composite(Image.new("L", DonQuixote_img.size, 0), DonQuixote_alpha, DonQuixote_mask)
-    DonQuixote_img.putalpha(DonQuixote_alpha)
-    print("frame portrait window punched", CARD_FRAME_WINDOW)
-    return DonQuixote_img
-
-
-for DonQuixote_key, DonQuixote_name in (("frame1", "卡面1"), ("frame2", "卡面2")):
-    DonQuixote_frame = Image.open(os.path.join(SRC, DonQuixote_name + ".png")).convert("RGBA")
-    DonQuixote_frame = DonQuixote_strip_white(DonQuixote_frame)
-    DonQuixote_frame = DonQuixote_frame.resize(CARD_FRAME_SIZE, Image.LANCZOS)
-    save(DonQuixote_punch_portrait_window(DonQuixote_frame), DonQuixote_key + ".png")
-
+# 卡框（frame1 / frame2）已经搬到 tools/gen_card_frames.py 单独生成：
+# 除了缩放和抠插画窗口，还要把顶部彩带抹平（否则卡框上的「LA MANCHALAND」
+# 会和卡名糊在一起，看起来像卡框遮住了卡名）。这里不再生成，避免重跑本脚本把它盖回去。
+#
 # 能量图标：能量-图标.png（74x74，卡面费用/卡池）、能量-文本图标.png（24x24，描述里的文字图标）
 DonQuixote_energy_big = Image.open(os.path.join(SRC, "能量-图标.png")).convert("RGBA")
 save(DonQuixote_energy_big.resize((74, 74), Image.LANCZOS), "energy_icon.png")

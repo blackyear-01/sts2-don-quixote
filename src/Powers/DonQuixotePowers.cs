@@ -842,6 +842,22 @@ public sealed class DonQuixotePowerBleed : ModPowerTemplate, IPowerExtraIconAmou
         Creature applier,
         CardModel cardSource)
     {
+        // ---- 白月骑士：流血强度硬上限 300 级 ----
+        //
+        // 正常路径（DonQuixote_ApplyBleed）在施加前就会夹，但那只覆盖「我们自己施加」；
+        // 控制台、其它模组的直伤、状态复制等直接 PowerCmd.Apply 的路径都能绕过它，
+        // 这里在数值变化之后兜一次，不管来源是什么都压回 300。
+        // 放在最前面：夹值不依赖 applier，后面的「敌方行动触发流血」逻辑才依赖。
+        if (ReferenceEquals(power, this) && Owner != null && Amount > 300m
+            && DonQuixoteBloodMagic.DonQuixote_AmountOf<DonQuixotePowerWhiteMoonKnight>(Owner) > 0)
+        {
+            decimal DonQuixote_was = Amount;
+            SetAmount(300, true);
+
+            DonQuixoteModEntry.DonQuixote_Logger?.Info(
+                "[DonQuixote] bleed strength capped: " + DonQuixote_was + " -> 300 (white moon knight)", 0);
+        }
+
         if (Owner == null || Owner.IsDead || power == null || applier == null)
         {
             return;
@@ -950,6 +966,44 @@ public sealed class DonQuixotePowerBleedLayers : ModPowerTemplate
     public override PowerStackType StackType => PowerStackType.Counter;
 
     protected override bool IsVisibleInternal => false;
+
+    /// <summary>
+    /// 白月骑士身上的流血层数**硬上限 10 层**（同 <see cref="DonQuixotePowerBleed"/> 的做法：
+    /// 施加前夹一次 + 这里兜一次，覆盖所有绕过 ApplyBleed 的路径）。
+    /// </summary>
+    public override Task AfterPowerAmountChanged(
+        PlayerChoiceContext choiceContext,
+        PowerModel power,
+        decimal amount,
+        Creature applier,
+        CardModel cardSource)
+    {
+        if (!ReferenceEquals(power, this) || Owner == null)
+        {
+            return Task.CompletedTask;
+        }
+
+        const int DonQuixote_Cap = 10;
+
+        if (Amount <= DonQuixote_Cap)
+        {
+            return Task.CompletedTask;
+        }
+
+        if (DonQuixoteBloodMagic.DonQuixote_AmountOf<DonQuixotePowerWhiteMoonKnight>(Owner) <= 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        decimal DonQuixote_was = Amount;
+        SetAmount(DonQuixote_Cap, true);
+
+        DonQuixoteModEntry.DonQuixote_Logger?.Info(
+            "[DonQuixote] bleed layers capped: " + DonQuixote_was + " -> " + DonQuixote_Cap
+            + " (white moon knight)", 0);
+
+        return Task.CompletedTask;
+    }
 }
 
 /// <summary>
@@ -1242,6 +1296,28 @@ public sealed class DonQuixotePowerIrresponsibleDream : ModPowerTemplate
 
     public override string CustomBigIconPath => "res://DonQuixote/images/powers/irresponsible_dream_big.png";
 
+    /// <summary>
+    /// 每层 50% 独立判定；叠层后综合概率 = 1 - 0.5^层数。
+    /// </summary>
+    private int DonQuixote_ReplayChancePercent
+    {
+        get
+        {
+            int DonQuixote_stacks = Amount > 0 ? Amount : 1;
+            return (int)Math.Round((1.0 - Math.Pow(0.5, DonQuixote_stacks)) * 100.0);
+        }
+    }
+
+    public override LocString Description
+    {
+        get
+        {
+            LocString DonQuixote_text = base.Description;
+            DonQuixote_text.Add("Chance", DonQuixote_ReplayChancePercent);
+            return DonQuixote_text;
+        }
+    }
+
     public override async Task AfterCardPlayed(PlayerChoiceContext DonQuixote_choiceContext, CardPlay DonQuixote_cardPlay)
     {
         if (DonQuixote_Replaying || DonQuixote_cardPlay?.Card == null)
@@ -1270,7 +1346,18 @@ public sealed class DonQuixotePowerIrresponsibleDream : ModPowerTemplate
             return;
         }
 
-        if (!DonQuixote_rng.NextBool())
+        // 每一层各掷一次（联机两端层数相同、Rng 序列相同，结果一致）。
+        bool DonQuixote_replay = false;
+        int DonQuixote_stacks = Amount > 0 ? Amount : 1;
+        for (int DonQuixote_i = 0; DonQuixote_i < DonQuixote_stacks; DonQuixote_i++)
+        {
+            if (DonQuixote_rng.NextBool())
+            {
+                DonQuixote_replay = true;
+            }
+        }
+
+        if (!DonQuixote_replay)
         {
             return;
         }
@@ -1315,12 +1402,25 @@ public sealed class DonQuixotePowerLatentBlood : ModPowerTemplate
 public sealed class DonQuixotePowerGoodIdeaForm : ModPowerTemplate
 {
     /// <summary>
-    /// 每多少点血宴换 1 点能量。
+    /// 一张「好点子形态」自己的进度：按这张牌自己的阈值独立累计。
+    /// 升级版（15）和普通版（20）混着打时各算各的，互不覆盖、也不会把 15 套到普通版上。
+    /// </summary>
+    private sealed class DonQuixoteGoodIdeaCopy
+    {
+        public int DonQuixote_threshold = 20;
+
+        public int DonQuixote_converted;
+    }
+
+    private readonly List<DonQuixoteGoodIdeaCopy> DonQuixote_copies = new List<DonQuixoteGoodIdeaCopy>();
+
+    /// <summary>
+    /// 每多少点血宴换 1 点能量（混打时取最低的用于显示）。
     /// </summary>
     private int DonQuixote_threshold = 20;
 
     /// <summary>
-    /// 已经换算过能量的「消耗血宴总数」额度，避免同一段消耗重复回能。
+    /// 已经换算过能量的「消耗血宴总数」额度（旧字段，保留用于兜底）。
     /// </summary>
     private int DonQuixote_converted;
 
@@ -1331,7 +1431,7 @@ public sealed class DonQuixotePowerGoodIdeaForm : ModPowerTemplate
     public override bool AllowNegative => false;
 
     /// <summary>
-    /// 图标上显示「被打出的次数」（= 叠层），每多打出一张同样的血宴额度就多换 1 点能量。
+    /// 图标上显示「被打出的次数」（= 叠层）。
     /// </summary>
     public override int DisplayAmount => Amount;
 
@@ -1344,6 +1444,7 @@ public sealed class DonQuixotePowerGoodIdeaForm : ModPowerTemplate
         {
             LocString DonQuixote_text = base.Description;
             DonQuixote_text.Add("Threshold", DonQuixote_Threshold);
+            DonQuixote_text.Add("Gain", Amount > 0 ? Amount : 1);
             return DonQuixote_text;
         }
     }
@@ -1355,12 +1456,22 @@ public sealed class DonQuixotePowerGoodIdeaForm : ModPowerTemplate
     public int DonQuixote_Threshold => DonQuixote_threshold > 0 ? DonQuixote_threshold : 20;
 
     /// <summary>
-    /// 打出能力时调用：登记阈值（多张取更低的）。
+    /// 打出能力时调用：登记这一张牌自己的阈值与起始进度（不会追溯打出前已消耗的血宴）。
     /// </summary>
     public void DonQuixote_Initialize(int DonQuixote_newThreshold, int DonQuixote_feastTotal)
     {
-        if (DonQuixote_newThreshold > 0
-            && (DonQuixote_threshold <= 0 || DonQuixote_newThreshold < DonQuixote_threshold))
+        if (DonQuixote_newThreshold <= 0)
+        {
+            DonQuixote_newThreshold = 20;
+        }
+
+        DonQuixote_copies.Add(new DonQuixoteGoodIdeaCopy
+        {
+            DonQuixote_threshold = DonQuixote_newThreshold,
+            DonQuixote_converted = DonQuixote_feastTotal / DonQuixote_newThreshold,
+        });
+
+        if (DonQuixote_threshold <= 0 || DonQuixote_newThreshold < DonQuixote_threshold)
         {
             DonQuixote_threshold = DonQuixote_newThreshold;
         }
@@ -1390,23 +1501,53 @@ public sealed class DonQuixotePowerGoodIdeaForm : ModPowerTemplate
             return;
         }
 
+        if (DonQuixote_copies.Count == 0)
+        {
+            // 兜底：老存档 / 没有走 Initialize 的情况按最低阈值补一份。
+            DonQuixote_copies.Add(new DonQuixoteGoodIdeaCopy
+            {
+                DonQuixote_threshold = DonQuixote_Threshold,
+                DonQuixote_converted = DonQuixote_converted,
+            });
+        }
+
         int DonQuixote_total = DonQuixoteBloodMagic.DonQuixote_FeastTotal(DonQuixote_owner);
-        int DonQuixote_should = DonQuixote_total / DonQuixote_Threshold;
-        if (DonQuixote_should <= DonQuixote_converted)
+
+        // 层数（Amount）通常就是打出的张数；被「噩梦的拉曼却领」翻倍后按同样比例放大每张牌的产出。
+        decimal DonQuixote_weight = Amount > 0
+            ? (decimal)Amount / DonQuixote_copies.Count
+            : 1m;
+
+        decimal DonQuixote_gainExact = 0m;
+        foreach (DonQuixoteGoodIdeaCopy DonQuixote_copy in DonQuixote_copies)
+        {
+            int DonQuixote_should = DonQuixote_total / DonQuixote_copy.DonQuixote_threshold;
+            if (DonQuixote_should <= DonQuixote_copy.DonQuixote_converted)
+            {
+                continue;
+            }
+
+            int DonQuixote_steps = DonQuixote_should - DonQuixote_copy.DonQuixote_converted;
+            DonQuixote_copy.DonQuixote_converted = DonQuixote_should;
+            DonQuixote_gainExact += DonQuixote_steps * DonQuixote_weight;
+        }
+
+        int DonQuixote_gain = (int)Math.Ceiling(DonQuixote_gainExact);
+        if (DonQuixote_gain <= 0)
         {
             return;
         }
 
-        int DonQuixote_steps = DonQuixote_should - DonQuixote_converted;
-        DonQuixote_converted = DonQuixote_should;
+        int DonQuixote_newConverted = DonQuixote_total / DonQuixote_Threshold;
+        if (DonQuixote_newConverted > DonQuixote_converted)
+        {
+            DonQuixote_converted = DonQuixote_newConverted;
+        }
 
-        // 每多打出一张「好点子形态」。
-        int DonQuixote_multiplier = Amount > 1 ? Amount : 1;
-        int DonQuixote_gain = DonQuixote_steps * DonQuixote_multiplier;
         await PlayerCmd.GainEnergy(DonQuixote_gain, DonQuixote_owner.Player);
         DonQuixoteModEntry.DonQuixote_Logger?.Info(
             "[DonQuixote] good idea form energy +" + DonQuixote_gain
-            + " (copies " + DonQuixote_multiplier + ")"
+            + " (copies " + Amount + ", tracked " + DonQuixote_copies.Count + ")"
             + " (feast total " + DonQuixote_total + ", threshold " + DonQuixote_Threshold + ")", 0);
     }
 }

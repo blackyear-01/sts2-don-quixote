@@ -42,6 +42,12 @@ public sealed class DonQuixoteSettings
     public bool EnableFeastTurnLimit { get; set; }
 
     /// <summary>
+    /// 根据流血造成的伤害获得血宴，默认关闭。
+    /// 开启后流血每造成 1 点实际生命损失，额外给场上所有玩家角色各 1 点血宴。
+    /// </summary>
+    public bool EnableFeastFromBleedDamage { get; set; }
+
+    /// <summary>
     /// 单回合血宴获取上限（30-1000），仅在 <see cref="EnableFeastTurnLimit"/> 开启时生效。
     /// </summary>
     public int FeastTurnLimit { get; set; } = 100;
@@ -158,6 +164,13 @@ public static class DonQuixoteSettingsPage
         static s => s.FeastTurnLimit,
         static (s, v) => s.FeastTurnLimit = v);
 
+    private static readonly ModSettingsValueBinding<DonQuixoteSettings, bool> DonQuixote_FeastFromBleedDamageBinding = new(
+        DonQuixoteModEntry.DonQuixote_ModId,
+        DonQuixote_DataKey,
+        SaveScope.Global,
+        static s => s.EnableFeastFromBleedDamage,
+        static (s, v) => s.EnableFeastFromBleedDamage = v);
+
     private static readonly ModSettingsValueBinding<DonQuixoteSettings, bool> DonQuixote_CodeKillBinding = new(
         DonQuixoteModEntry.DonQuixote_ModId,
         DonQuixote_DataKey,
@@ -208,6 +221,31 @@ public static class DonQuixoteSettingsPage
         ?? DonQuixote_ReadBool(DonQuixote_RailBinding, true);
 
     /// <summary>
+    /// 「新局章节表」用的第四层开关。
+    ///
+    /// 关键区别：<c>ActModel.GetRandomList</c> 是在 <see cref="RunState"/> 建好**之前**跑的，
+    /// 这时 <see cref="DonQuixoteRunSettingsSync.DonQuixote_Current"/> 还指着上一局
+    /// （RunManager.State 的 setter 还没被调用），拿它判断会读到上一局的存档值 ——
+    /// 上一局关过第四层，之后无论怎么打开开关，新局都开不出来。
+    ///
+    /// 所以这里按「大厅暂存值（刚点开始时的设置） → 本机设置」取，绝不读旧局快照。
+    /// 新局章节表只由主机 / 单机构建，客机拿的是同步过去的 Acts，用本机设置是安全的。
+    /// </summary>
+    public static bool DonQuixote_RailEnabledForNewRun
+    {
+        get
+        {
+            DonQuixoteRunSettings DonQuixote_Staged = DonQuixoteRunSettingsSync.DonQuixote_StagedValue;
+            if (DonQuixote_Staged != null)
+            {
+                return DonQuixote_Staged.RefractionRail;
+            }
+
+            return DonQuixote_ReadBool(DonQuixote_RailBinding, true);
+        }
+    }
+
+    /// <summary>
     /// 当前是否启用堕落值机制（关闭后手牌不再被转化）；读取失败时按默认（开启）处理。
     /// </summary>
     public static bool DonQuixote_CorruptionEnabled =>
@@ -241,6 +279,14 @@ public static class DonQuixoteSettingsPage
     public static bool DonQuixote_FeastTurnLimitEnabled =>
         DonQuixoteRunSettingsSync.DonQuixote_Current?.FeastTurnLimitEnabled
         ?? DonQuixote_ReadBool(DonQuixote_FeastTurnLimitBinding, false);
+
+    /// <summary>
+    /// 是否根据流血造成的伤害获得血宴；读取失败时按默认（关闭）处理。
+    /// 这项会改变战斗数值（多一份血宴），所以同样走「本局生效设置」。
+    /// </summary>
+    public static bool DonQuixote_FeastFromBleedDamageEnabled =>
+        DonQuixoteRunSettingsSync.DonQuixote_Current?.FeastFromBleedDamage
+        ?? DonQuixote_ReadBool(DonQuixote_FeastFromBleedDamageBinding, false);
 
     /// <summary>
     /// 单回合血宴获取上限，读取时夹到 30-1000；读取失败时按 100 处理。
@@ -360,6 +406,7 @@ public static class DonQuixoteSettingsPage
             BleedEnhancement = DonQuixote_ReadBool(DonQuixote_BleedEnhancementBinding, true),
             BleedUncapped = DonQuixote_ReadBool(DonQuixote_BleedUncappedBinding, true),
             FeastTurnLimitEnabled = DonQuixote_ReadBool(DonQuixote_FeastTurnLimitBinding, false),
+            FeastFromBleedDamage = DonQuixote_ReadBool(DonQuixote_FeastFromBleedDamageBinding, false),
             FeastTurnLimit = DonQuixote_Clamp(
                 DonQuixote_ReadInt(DonQuixote_FeastTurnLimitValueBinding, 100),
                 DonQuixote_FeastTurnLimitMin,
@@ -458,6 +505,11 @@ public static class DonQuixoteSettingsPage
                         ModSettingsText.Literal("流血无上限"),
                         DonQuixote_BleedUncappedBinding,
                         ModSettingsText.Literal("关闭后流血强度和层数的施加上限变为99"))
+                    .AddToggle(
+                        "feast_from_bleed_damage",
+                        ModSettingsText.Literal("根据流血造成的伤害获得血宴"),
+                        DonQuixote_FeastFromBleedDamageBinding,
+                        ModSettingsText.Literal("开启后只有流血造成伤害才能获得血宴"))
                     .AddToggle(
                         "feast_turn_limit",
                         ModSettingsText.Literal("单回合血宴获取限制"),

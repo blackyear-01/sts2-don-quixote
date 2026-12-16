@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -55,10 +56,43 @@ internal static class DonQuixoteWhiteMoonDuelDamagePatch
 }
 
 /// <summary>
+/// 「白月骑士」免疫眩晕（文档里写进了状态说明）：任何来源的眩晕都对巴里无效。
+/// </summary>
+[HarmonyPatch(typeof(MegaCrit.Sts2.Core.Commands.CreatureCmd), nameof(MegaCrit.Sts2.Core.Commands.CreatureCmd.Stun),
+    new[] { typeof(Creature), typeof(string) })]
+internal static class DonQuixoteWhiteMoonStunPatch
+{
+    [HarmonyPrefix]
+    private static bool Prefix(Creature creature)
+    {
+        return !DonQuixoteWhiteMoonDuelRules.DonQuixote_IsWhiteMoonKnight(creature);
+    }
+}
+
+[HarmonyPatch(typeof(MegaCrit.Sts2.Core.Commands.CreatureCmd), nameof(MegaCrit.Sts2.Core.Commands.CreatureCmd.Stun),
+    new[] { typeof(Creature), typeof(Func<IReadOnlyList<Creature>, Task>), typeof(string) })]
+internal static class DonQuixoteWhiteMoonStunMovePatch
+{
+    [HarmonyPrefix]
+    private static bool Prefix(Creature creature)
+    {
+        return !DonQuixoteWhiteMoonDuelRules.DonQuixote_IsWhiteMoonKnight(creature);
+    }
+}
+
+/// <summary>
 /// 判定：这一次伤害是不是应该被「白月骑士-决斗对象」压成 0。
 /// </summary>
 internal static class DonQuixoteWhiteMoonDuelRules
 {
+    /// <summary>
+    /// 调试后门：为 true 时「白月骑士-决斗对象」的隔离规则整体失效。
+    ///
+    /// 只为控制台命令 <c>dq_damage</c> 服务（玩家没被点名时也能打出伤害，方便测锁血与回合截断），
+    /// 用完必须还原。
+    /// </summary>
+    public static bool DonQuixote_BypassIsolation;
+
     public static bool DonQuixote_Zeroed(Creature? DonQuixote_target, Creature? DonQuixote_dealer)
     {
         return DonQuixote_Zeroed(DonQuixote_target, DonQuixote_dealer, null, null);
@@ -73,6 +107,11 @@ internal static class DonQuixoteWhiteMoonDuelRules
         CardModel? DonQuixote_cardSource,
         CardPlay? DonQuixote_cardPlay)
     {
+        if (DonQuixote_BypassIsolation)
+        {
+            return false;
+        }
+
         try
         {
             Creature? DonQuixote_source = DonQuixote_dealer;
@@ -103,23 +142,24 @@ internal static class DonQuixoteWhiteMoonDuelRules
                 return false;
             }
 
-            // 「场上有这个效果时」：至少还有一名活着的玩家挂着这个状态。
-            if (!DonQuixote_AnyMarked(DonQuixote_barry))
-            {
-                // 诊断：巴里在场上但一条标记都查不到。
-                DonQuixoteWhiteMoonDuelRules.DonQuixote_Probe(
-                    "[DonQuixote] duel gate open: no marked player found while barry is in play");
-                return false;
-            }
-
+            // 文档：「白月骑士受到并对不带有白月骑士-决斗对象的对象攻击伤害-100%」。
+            // 这条规则是白月骑士自身的中立 buff，**不取决于场上有没有人挂着标记**。
+            // 旧版在这里加过一个「至少有一名玩家挂着标记，否则放行」的闸门，结果是：
+            // 标记一被收走（旧时机写成了敌方回合结束 = 玩家整个回合都没有标记），
+            // 任何人打巴里都是全额伤害 —— 也就是「减伤代码根本没生效」。
+            // 「决斗对象」按人算，不按个体算：召唤物（宠物）自己不带标记，
+            // 只要它的主人挂着标记，宠物就视为同样有标记 —— 攻守两个方向都适用。
+            // 否则玩家召唤出来的东西打巴里永远被压成 0，而巴里也永远打不动它。
             if (ReferenceEquals(DonQuixote_source, DonQuixote_barry))
             {
-                // 巴里出手：只打得中挂了标记的人。
-                return DonQuixote_target != null && !DonQuixote_Marked(DonQuixote_target);
+                // 巴里出手：只打得中挂了标记的人（含其召唤物）。
+                return DonQuixote_target != null
+                    && !DonQuixote_Marked(DonQuixote_MarkHolder(DonQuixote_target));
             }
 
-            // 巴里挨打：没有标记的玩家伤不到它。
-            return DonQuixote_source != null && !DonQuixote_Marked(DonQuixote_source);
+            // 巴里挨打：没有标记的人（含其召唤物）伤不到它。
+            return DonQuixote_source != null
+                && !DonQuixote_Marked(DonQuixote_MarkHolder(DonQuixote_source));
         }
         catch (Exception)
         {
@@ -155,6 +195,40 @@ internal static class DonQuixoteWhiteMoonDuelRules
         {
             return false;
         }
+    }
+
+    /// <summary>
+    /// 判定「决斗对象」时该看谁：召唤物（宠物）身上没有标记，按它的主人算。
+    /// 自己身上就挂着标记的，直接用自己（不打折扣）。
+    /// </summary>
+    public static Creature? DonQuixote_MarkHolder(Creature? DonQuixote_creature)
+    {
+        if (DonQuixote_creature == null)
+        {
+            return null;
+        }
+
+        try
+        {
+            if (DonQuixote_Marked(DonQuixote_creature))
+            {
+                return DonQuixote_creature;
+            }
+
+            if (DonQuixote_creature.IsPet)
+            {
+                Creature? DonQuixote_owner = DonQuixote_creature.PetOwner?.Creature;
+                if (DonQuixote_owner != null)
+                {
+                    return DonQuixote_owner;
+                }
+            }
+        }
+        catch (Exception)
+        {
+        }
+
+        return DonQuixote_creature;
     }
 
     public static bool DonQuixote_Marked(Creature? DonQuixote_creature)

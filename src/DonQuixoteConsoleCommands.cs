@@ -14,6 +14,7 @@ using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.ValueProps;
 
 namespace DonQuixote;
 
@@ -492,6 +493,236 @@ public sealed class DonQuixoteHeartConsoleCmd : AbstractConsoleCmd
     }
 }
 
+/// <summary>
+/// 控制台命令：dq_emotion_unlock —— 直接记下「已击败巴里」，解锁设置页里的「非巴里战启用情感等级」。
+///
+/// 用途：已经击败过巴里、但那次胜利没被记录（旧版本没这条逻辑），或者想跳过重打直接测这个开关。
+/// </summary>
+public sealed class DonQuixoteEmotionUnlockConsoleCmd : AbstractConsoleCmd
+{
+    public override string CmdName => "dq_emotion_unlock";
+
+    public override string Args => "";
+
+    public override string Description => "Mark White Moon Knight (Barry) as defeated, unlocking the emotion-level setting.";
+
+    public override bool IsNetworked => false;
+
+    public override CmdResult Process(Player issuingPlayer, string[] args)
+    {
+        if (DonQuixoteSettingsPage.DonQuixote_BarryDefeated)
+        {
+            return new CmdResult(true, "barry already marked as defeated");
+        }
+
+        DonQuixoteSettingsPage.DonQuixote_MarkBarryDefeated();
+
+        return new CmdResult(
+            DonQuixoteSettingsPage.DonQuixote_BarryDefeated,
+            DonQuixoteSettingsPage.DonQuixote_BarryDefeated
+                ? "barry defeated recorded: emotion-level-anywhere unlocked"
+                : "failed to record (settings write rejected)");
+    }
+}
+
+/// <summary>
+/// 控制台命令：dq_maxhp [amount] —— 提升最大生命并等量回血（默认 +100）。
+///
+/// 测试白月骑士那 5000 血 / 300 点爆发 / 6×5 处决时，靠它把玩家血量撑起来。
+/// </summary>
+public sealed class DonQuixoteMaxHpConsoleCmd : AbstractConsoleCmd
+{
+    public override string CmdName => "dq_maxhp";
+
+    public override string Args => "[amount:int]";
+
+    public override string Description => "Raise the issuing player's max HP and heal the same amount (default 100).";
+
+    public override bool IsNetworked => false;
+
+    public override CmdResult Process(Player issuingPlayer, string[] args)
+    {
+        Creature DonQuixote_creature = issuingPlayer?.Creature;
+        if (DonQuixote_creature == null)
+        {
+            return new CmdResult(false, "no player creature in the current room");
+        }
+
+        int DonQuixote_amount = 100;
+        if (args != null && args.Length > 0 && !int.TryParse(args[0], out DonQuixote_amount))
+        {
+            return new CmdResult(false, "usage: dq_maxhp [amount:int]");
+        }
+
+        if (DonQuixote_amount <= 0)
+        {
+            return new CmdResult(false, "amount must be positive");
+        }
+
+        Task DonQuixote_task = DonQuixote_ApplyAsync(DonQuixote_creature, DonQuixote_amount);
+        return new CmdResult(DonQuixote_task, true, "max hp +" + DonQuixote_amount);
+    }
+
+    private static async Task DonQuixote_ApplyAsync(Creature DonQuixote_creature, int DonQuixote_amount)
+    {
+        await CreatureCmd.GainMaxHp(DonQuixote_creature, DonQuixote_amount);
+        await CreatureCmd.Heal(DonQuixote_creature, DonQuixote_amount, true);
+    }
+}
+
+/// <summary>
+/// 控制台命令：dq_block [amount] —— 直接给玩家加格挡（默认 100）。
+/// </summary>
+public sealed class DonQuixoteBlockConsoleCmd : AbstractConsoleCmd
+{
+    public override string CmdName => "dq_block";
+
+    public override string Args => "[amount:int]";
+
+    public override string Description => "Grant the issuing player block (default 100).";
+
+    public override bool IsNetworked => false;
+
+    public override CmdResult Process(Player issuingPlayer, string[] args)
+    {
+        Creature DonQuixote_creature = issuingPlayer?.Creature;
+        if (DonQuixote_creature == null)
+        {
+            return new CmdResult(false, "no player creature in the current room");
+        }
+
+        int DonQuixote_amount = 100;
+        if (args != null && args.Length > 0 && !int.TryParse(args[0], out DonQuixote_amount))
+        {
+            return new CmdResult(false, "usage: dq_block [amount:int]");
+        }
+
+        if (DonQuixote_amount <= 0)
+        {
+            return new CmdResult(false, "amount must be positive");
+        }
+
+        Task DonQuixote_task = DonQuixote_ApplyAsync(DonQuixote_creature, DonQuixote_amount);
+        return new CmdResult(DonQuixote_task, true, "block +" + DonQuixote_amount);
+    }
+
+    private static async Task DonQuixote_ApplyAsync(Creature DonQuixote_creature, int DonQuixote_amount)
+    {
+        await CreatureCmd.GainBlock(DonQuixote_creature, DonQuixote_amount, ValueProp.Unpowered, null, false);
+    }
+}
+
+/// <summary>
+/// 控制台命令：dq_damage [amount] [target-index] —— 对一名敌人造成一次「攻击型」伤害（默认 1000）。
+///
+/// 走 <c>ValueProp.Move</c> + 临时关闭决斗对象隔离，所以这一下会
+/// 正常计入白月骑士的「累计 300 点生命损失 → 立刻行动」与「50% 锁血 → 转阶段」两条判定。
+/// </summary>
+public sealed class DonQuixoteDamageConsoleCmd : AbstractConsoleCmd
+{
+    public override string CmdName => "dq_damage";
+
+    public override string Args => "[amount:int] [target-index:int]";
+
+    public override string Description =>
+        "Deal one Move-type damage instance to an enemy (default 1000; prefers the White Moon Knight).";
+
+    public override bool IsNetworked => false;
+
+    public override CmdResult Process(Player issuingPlayer, string[] args)
+    {
+        Creature DonQuixote_player = issuingPlayer?.Creature;
+        if (DonQuixote_player == null)
+        {
+            return new CmdResult(false, "no player creature in the current room");
+        }
+
+        int DonQuixote_amount = 1000;
+        if (args != null && args.Length > 0 && !int.TryParse(args[0], out DonQuixote_amount))
+        {
+            return new CmdResult(false, "usage: dq_damage [amount:int] [target-index:int]");
+        }
+
+        if (DonQuixote_amount <= 0)
+        {
+            return new CmdResult(false, "amount must be positive");
+        }
+
+        List<Creature> DonQuixote_enemies =
+            DonQuixoteBloodMagic.DonQuixote_EnemiesOf(DonQuixote_player)?.ToList();
+
+        if (DonQuixote_enemies == null || DonQuixote_enemies.Count == 0)
+        {
+            return new CmdResult(false, "no enemies in the current combat");
+        }
+
+        int DonQuixote_index = -1;
+        if (args != null && args.Length > 1)
+        {
+            if (!int.TryParse(args[1], out DonQuixote_index))
+            {
+                return new CmdResult(false, "usage: dq_damage [amount:int] [target-index:int]");
+            }
+        }
+        else
+        {
+            // 不给索引时优先打白月骑士（测试锁血 / 回合截断用）。
+            DonQuixote_index = DonQuixote_enemies.FindIndex(
+                DonQuixote_c => DonQuixoteWhiteMoonDuelRules.DonQuixote_IsWhiteMoonKnight(DonQuixote_c));
+            if (DonQuixote_index < 0)
+            {
+                DonQuixote_index = 0;
+            }
+        }
+
+        if (DonQuixote_index < 0 || DonQuixote_index >= DonQuixote_enemies.Count)
+        {
+            return new CmdResult(false,
+                $"invalid enemy index {DonQuixote_index}, valid range 0-{DonQuixote_enemies.Count - 1}");
+        }
+
+        Creature DonQuixote_target = DonQuixote_enemies[DonQuixote_index];
+        if (DonQuixote_target == null || DonQuixote_target.IsDead)
+        {
+            return new CmdResult(false, "target is already dead");
+        }
+
+        Task DonQuixote_task = DonQuixote_ApplyAsync(DonQuixote_player, DonQuixote_target, DonQuixote_amount);
+
+        return new CmdResult(
+            DonQuixote_task,
+            true,
+            $"dealt {DonQuixote_amount} Move damage -> enemy #{DonQuixote_index}");
+    }
+
+    private static async Task DonQuixote_ApplyAsync(
+        Creature DonQuixote_player,
+        Creature DonQuixote_target,
+        int DonQuixote_amount)
+    {
+        PlayerChoiceContext DonQuixote_ctx = new BlockingPlayerChoiceContext();
+
+        // 玩家没被点名时，隔离规则会把伤害压成 0；测试命令临时放开。
+        bool DonQuixote_previous = DonQuixoteWhiteMoonDuelRules.DonQuixote_BypassIsolation;
+        DonQuixoteWhiteMoonDuelRules.DonQuixote_BypassIsolation = true;
+        try
+        {
+            await CreatureCmd.Damage(
+                DonQuixote_ctx,
+                DonQuixote_target,
+                DonQuixote_amount,
+                ValueProp.Move,
+                DonQuixote_player,
+                (CardModel)null,
+                (CardPlay)null);
+        }
+        finally
+        {
+            DonQuixoteWhiteMoonDuelRules.DonQuixote_BypassIsolation = DonQuixote_previous;
+        }
+    }
+}
+
 [HarmonyPatch(typeof(AbstractConsoleCmdSubtypes), nameof(AbstractConsoleCmdSubtypes.All), MethodType.Getter)]
 internal static class DonQuixoteConsoleCommandPatch
 {
@@ -517,6 +748,10 @@ internal static class DonQuixoteConsoleCommandPatch
         typeof(DonQuixoteStatusConsoleCmd),
         typeof(DonQuixoteCardConsoleCmd),
         typeof(DonQuixoteEventConsoleCmd),
+        typeof(DonQuixoteMaxHpConsoleCmd),
+        typeof(DonQuixoteBlockConsoleCmd),
+        typeof(DonQuixoteDamageConsoleCmd),
+        typeof(DonQuixoteEmotionUnlockConsoleCmd),
         };
 
         __result = DonQuixote_types;

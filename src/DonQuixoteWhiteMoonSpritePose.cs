@@ -176,18 +176,28 @@ internal static class DonQuixoteWhiteMoonSpritePose
     }
 
     /// <summary>
-    /// 受到伤害且真的掉了血：换成「受伤」贴图。
+    /// 受到伤害且真的掉了血：换成「受伤」贴图（举弓期间跳过，别打断拉弓）。
     /// </summary>
     public static void DonQuixote_PlayHurt(Creature DonQuixote_Creature)
     {
+        if (DonQuixote_IsAiming(DonQuixote_Creature))
+        {
+            return;
+        }
+
         DonQuixote_PlayStill(DonQuixote_Creature, DonQuixote_HurtPath, DonQuixote_HurtHold);
     }
 
     /// <summary>
-    /// 受到伤害但被格挡吃干净：换成「防御」贴图。
+    /// 受到伤害但被格挡吃干净：换成「防御」贴图（举弓期间跳过）。
     /// </summary>
     public static void DonQuixote_PlayGuard(Creature DonQuixote_Creature)
     {
+        if (DonQuixote_IsAiming(DonQuixote_Creature))
+        {
+            return;
+        }
+
         DonQuixote_PlayStill(DonQuixote_Creature, DonQuixote_GuardPath, DonQuixote_GuardHold);
     }
 

@@ -764,18 +764,25 @@ public sealed class DonQuixoteAllClottedBlood : ModCardTemplate
 
     protected override async Task OnPlay(PlayerChoiceContext DonQuixote_choiceContext, CardPlay DonQuixote_cardPlay)
     {
-        // 能力是 Single（层数固定 1、数值就存在 Amount 上）。
+        // 能力是 Single 语义（数值存在 Amount 上，不叠层）。
+        // 重复打只取更高值：升级版不会被后打的普通版从 75% 降回 50%。
+        int DonQuixote_reduction = DynamicVars["Reduction"].IntValue;
         DonQuixotePowerAllClottedBlood DonQuixote_existing =
             DonQuixoteBloodMagic.DonQuixote_Find<DonQuixotePowerAllClottedBlood>(Owner.Creature);
         if (DonQuixote_existing != null)
         {
+            if (DonQuixote_existing.Amount >= DonQuixote_reduction)
+            {
+                return;
+            }
+
             await PowerCmd.Remove(DonQuixote_existing);
         }
 
         await PowerCmd.Apply<DonQuixotePowerAllClottedBlood>(
             DonQuixote_choiceContext,
             Owner.Creature,
-            DynamicVars["Reduction"].IntValue,
+            DonQuixote_reduction,
             Owner.Creature,
             this,
             false);

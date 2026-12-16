@@ -55,6 +55,14 @@ internal static class DonQuixoteCorruption
             return;
         }
 
+        // Hook.AfterCardDrawn 是全局派发：场上有几个玩家就派发几次，不区分这张牌是谁抽的。
+        // 不加这道判定，队友堕落值高时会把「你的」手牌转成堕落版（堕落值本身却没到阈值）。
+        Player DonQuixote_owner = DonQuixote_power.Owner?.Player;
+        if (DonQuixote_owner == null || !ReferenceEquals(DonQuixote_card.Owner, DonQuixote_owner))
+        {
+            return;
+        }
+
         await DonQuixote_TryCorruptCard(DonQuixote_context, DonQuixote_power.Amount, DonQuixote_card);
     }
 
@@ -85,7 +93,8 @@ internal static class DonQuixoteCorruption
 
         List<CardModel> DonQuixote_cards = DonQuixote_hand.Cards.ToList();
         DonQuixoteModEntry.DonQuixote_Logger?.Info(
-            "[DonQuixote] corrupt scan: corruption=" + DonQuixote_corruption
+            "[DonQuixote] corrupt scan: player=" + DonQuixote_player.NetId
+            + " corruption=" + DonQuixote_corruption
             + " hand=" + DonQuixote_cards.Count, 0);
 
         foreach (CardModel DonQuixote_card in DonQuixote_cards)
@@ -171,7 +180,8 @@ internal static class DonQuixoteCorruption
             DonQuixoteModEntry.DonQuixote_Logger?.Info(
                 "[DonQuixote] corrupted card: " + DonQuixote_source.GetType().Name
                 + " -> " + DonQuixote_replacement.GetType().Name
-                + " (corruption=" + DonQuixote_corruption
+                + " (player=" + DonQuixote_owner.NetId
+                + " corruption=" + DonQuixote_corruption
                 + (DonQuixote_card.IsUpgraded ? ", upgraded" : "") + ")", 0);
         }
         catch (System.Exception DonQuixote_ex)

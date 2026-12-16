@@ -343,7 +343,8 @@ internal static class DonQuixoteAncientFollowUp
         }
 
         // 本端实例再兜一层：EventSynchronizer.Events 里的实例即使已结束也还在列表里。
-        IReadOnlyList<EventModel> DonQuixote_events = DonQuixote_sync.Events;
+        IReadOnlyList<EventModel> DonQuixote_events =
+            DonQuixote_sync.Events?.ToList() ?? new List<EventModel>();
         if (DonQuixote_events == null || DonQuixote_events.Count == 0)
         {
             return true;
@@ -787,12 +788,21 @@ internal static class DonQuixoteAncientDonePatch
 [HarmonyPatch(typeof(NEventRoom), nameof(NEventRoom.Proceed))]
 internal static class DonQuixoteEventProceedPatch
 {
+    /// <summary>
+    /// 必须抢在别的模组前面：`单人玩多人模式`（DualRoleAdventure）也 patch 了
+    /// <c>NEventRoom.Proceed</c> 并返回 false 自己推进地图。Harmony 里前缀返回 false 后
+    /// 后面的前缀就不再执行，我们把优先级提到最高，否则「继续」会被它整个吞掉 ——
+    /// 表现就是先古后续事件只打了 queued、永远等不到 shown（日志里没有任何 follow-up 行）。
+    /// </summary>
+    [HarmonyPriority(Priority.First)]
     private static bool Prefix(ref Task __result)
     {
         try
         {
             if (DonQuixoteAncientFollowUp.DonQuixote_HasPending())
             {
+                DonQuixoteModEntry.DonQuixote_Logger?.Info(
+                    "[DonQuixote] follow-up proceed intercepted (pending act)", 0);
                 __result = DonQuixoteAncientFollowUp.DonQuixote_LaunchPendingWhenReady();
                 return false;
             }
@@ -986,6 +996,17 @@ internal static class DonQuixoteFollowUpResumeHook
                 || !GodotObject.IsInstanceValid(DonQuixote_room)
                 || !DonQuixote_room.IsInsideTree())
             {
+                // 已经不在事件房里、内存里却还欠着一个后续事件：说明「继续」被别的模组吞了
+                //（典型是 `单人玩多人模式` 自己接管 NEventRoom.Proceed）。这里只报警，
+                // 不去顶掉当前房间（很可能是刚开局的战斗），存档里的 PendingAct 还在，
+                // 读档进先古结束页时会自动补演，也可以用 dq_event 手动重演。
+                if (DonQuixoteAncientFollowUp.DonQuixote_HasPending())
+                {
+                    DonQuixoteModEntry.DonQuixote_Logger?.Warn(
+                        "[DonQuixote] follow-up still pending after leaving the event room"
+                        + " (Proceed swallowed by another mod) - pending act kept in save", 0);
+                }
+
                 return;
             }
 

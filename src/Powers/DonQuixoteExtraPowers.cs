@@ -223,6 +223,11 @@ public sealed class DonQuixotePowerResponsibility : ModPowerTemplate
 {
     public const decimal DonQuixote_DamageBonus = 1.2m;
 
+    /// <summary>
+    /// 责任感上限 1 层：噩梦的拉曼却领的翻倍、重复施加都不得超过。
+    /// </summary>
+    public const int DonQuixote_MaxAmount = 1;
+
     public override PowerType Type => PowerType.Buff;
 
     public override PowerStackType StackType => PowerStackType.Counter;
@@ -230,6 +235,39 @@ public sealed class DonQuixotePowerResponsibility : ModPowerTemplate
     public override string CustomIconPath => "res://DonQuixote/images/powers/responsibility.png";
 
     public override string CustomBigIconPath => "res://DonQuixote/images/powers/responsibility_big.png";
+
+    /// <summary>
+    /// 上限 1：任何来源（含噩梦的拉曼却领回合开始的翻倍）都不允许把它叠到 2。
+    /// 只拦「加」，减法（降层 / 移除）原样放过。
+    /// </summary>
+    public override bool TryModifyPowerAmountReceived(
+        PowerModel DonQuixote_canonicalPower,
+        Creature DonQuixote_target,
+        decimal DonQuixote_amount,
+        Creature? DonQuixote_applier,
+        out decimal DonQuixote_modifiedAmount)
+    {
+        DonQuixote_modifiedAmount = DonQuixote_amount;
+
+        if (DonQuixote_amount <= 0m || DonQuixote_canonicalPower is not DonQuixotePowerResponsibility)
+        {
+            return false;
+        }
+
+        decimal DonQuixote_room = DonQuixote_MaxAmount - Amount;
+        if (DonQuixote_room < 0m)
+        {
+            DonQuixote_room = 0m;
+        }
+
+        if (DonQuixote_amount <= DonQuixote_room)
+        {
+            return false;
+        }
+
+        DonQuixote_modifiedAmount = DonQuixote_room;
+        return true;
+    }
 
     public override decimal ModifyDamageMultiplicative(
         Creature DonQuixote_target,
@@ -240,6 +278,13 @@ public sealed class DonQuixotePowerResponsibility : ModPowerTemplate
         CardPlay DonQuixote_cardPlay)
     {
         if (Owner == null)
+        {
+            return 1m;
+        }
+
+        // 只让第一个实例生效：上限 1 层的状态在被反复施加时可能留下多个实例，
+        // 每个都乘一次 1.2 会变成 1.44 / 1.728。
+        if (!ReferenceEquals(DonQuixoteBloodMagic.DonQuixote_Find<DonQuixotePowerResponsibility>(Owner), this))
         {
             return 1m;
         }
@@ -270,6 +315,18 @@ public sealed class DonQuixotePowerFollower : ModPowerTemplate
 
     public const int DonQuixote_FeastPerCard = 5;
 
+    /// <summary>
+    /// 眷属上限 1 层：噩梦的拉曼却领的翻倍、重复施加都不得超过。
+    /// </summary>
+    public const int DonQuixote_MaxAmount = 1;
+
+    /// <summary>
+    /// 上一次已经结算过的「打出」：同一个 CardPlay 被重复派发时只算一次。
+    /// 真正的跨实例去重在 <see cref="DonQuixoteCardPlayLedger"/>（状态可能残留多个实例，
+    /// 每个实例都会收到同一个 CardPlay）。
+    /// </summary>
+    private CardPlay DonQuixote_LastCountedPlay;
+
     public override PowerType Type => PowerType.Buff;
 
     public override PowerStackType StackType => PowerStackType.Counter;
@@ -278,12 +335,112 @@ public sealed class DonQuixotePowerFollower : ModPowerTemplate
 
     public override string CustomBigIconPath => "res://DonQuixote/images/powers/follower_big.png";
 
+    /// <summary>
+    /// 上限 1：任何来源（含噩梦的拉曼却领回合开始的翻倍）都不允许把它叠到 2。
+    /// 只拦「加」，减法（降层 / 移除）原样放过。
+    /// </summary>
+    public override bool TryModifyPowerAmountReceived(
+        PowerModel DonQuixote_canonicalPower,
+        Creature DonQuixote_target,
+        decimal DonQuixote_amount,
+        Creature? DonQuixote_applier,
+        out decimal DonQuixote_modifiedAmount)
+    {
+        DonQuixote_modifiedAmount = DonQuixote_amount;
+
+        if (DonQuixote_amount <= 0m || DonQuixote_canonicalPower is not DonQuixotePowerFollower)
+        {
+            return false;
+        }
+
+        decimal DonQuixote_room = DonQuixote_MaxAmount - Amount;
+        if (DonQuixote_room < 0m)
+        {
+            DonQuixote_room = 0m;
+        }
+
+        if (DonQuixote_amount <= DonQuixote_room)
+        {
+            return false;
+        }
+
+        DonQuixote_modifiedAmount = DonQuixote_room;
+        return true;
+    }
+
+    /// <summary>
+    /// 上限 1 层时，被截断成 0 层的重复施加仍然会新建一个空实例；
+    /// 空实例会在每次打牌时再结算一遍（一张牌 +10 / +15 流血），这里直接清掉。
+    /// </summary>
+    public override async Task AfterApplied(Creature DonQuixote_applier, CardModel DonQuixote_cardSource)
+    {
+        if (Owner == null || Owner.IsDead || Amount > 0)
+        {
+            return;
+        }
+
+        try
+        {
+            DonQuixoteModEntry.DonQuixote_Logger?.Info(
+                "[DonQuixote] follower: removing empty instance (already at max)", 0);
+            await PowerCmd.Remove(this);
+        }
+        catch (Exception DonQuixote_Exception)
+        {
+            DonQuixoteModEntry.DonQuixote_Logger?.Warn(
+                "[DonQuixote] follower: empty instance removal failed: " + DonQuixote_Exception.Message, 0);
+        }
+    }
+
     public override async Task AfterCardPlayed(PlayerChoiceContext DonQuixote_choiceContext, CardPlay DonQuixote_cardPlay)
     {
         if (Owner == null || Owner.IsDead || DonQuixote_cardPlay?.Player == null
             || Owner.Player == null || !ReferenceEquals(DonQuixote_cardPlay.Player, Owner.Player))
         {
             return;
+        }
+
+        // 「不灭」牌的「消耗→自动打出」是同一次使用的第二段，不再算一次「使用卡牌」；
+        // 否则打出一张不灭牌就会变成 +10 流血。
+        if (DonQuixote.Enchantments.DonQuixoteIndestructibleState.DonQuixote_AutoPlaying)
+        {
+            return;
+        }
+
+        // 同一次「打出」只结算一次：状态可能残留多个实例（上限 1 层时被截断成 0 层的实例
+        // 也会挂在身上），每个实例都会收到同一个 CardPlay，从而变成 +10 / +15 流血。
+        if (ReferenceEquals(DonQuixote_cardPlay, DonQuixote_LastCountedPlay))
+        {
+            return;
+        }
+
+        DonQuixote_LastCountedPlay = DonQuixote_cardPlay;
+
+        if (!DonQuixoteCardPlayLedger.DonQuixote_TryMark(DonQuixote_cardPlay))
+        {
+            return;
+        }
+
+        // 只有「技能牌」才算：攻击 / 能力 / 状态 / 诅咒都不给流血与血宴。
+        if (DonQuixote_cardPlay.Card?.Type != CardType.Skill)
+        {
+            return;
+        }
+
+        int DonQuixote_instances = 0;
+        foreach (PowerModel DonQuixote_power in Owner.Powers)
+        {
+            if (DonQuixote_power is DonQuixotePowerFollower)
+            {
+                DonQuixote_instances++;
+            }
+        }
+
+        if (DonQuixote_instances > 1)
+        {
+            DonQuixoteModEntry.DonQuixote_Logger?.Warn(
+                "[DonQuixote] follower has " + DonQuixote_instances
+                + " instances on one creature (only one settles)", 0);
         }
 
         // 施加的是「流血强度」，层数不动：眷属越打越「血债缠身」。
@@ -294,6 +451,12 @@ public sealed class DonQuixotePowerFollower : ModPowerTemplate
             DonQuixote_cardPlay.Card,
             DonQuixote_BleedPerCard,
             0);
+
+        DonQuixoteModEntry.DonQuixote_Logger?.Info(
+            "[DonQuixote] follower: +" + DonQuixote_BleedPerCard + " bleed for "
+            + (DonQuixote_cardPlay.Card?.Id.Entry ?? "-")
+            + " -> strength " + DonQuixoteBloodMagic.DonQuixote_BleedStrength(Owner)
+            + " instances=" + DonQuixote_instances, 0);
 
         // 血宴给「施加眷属的人」（谁转化的谁拿），取不到才回退到场上那名堂吉诃德。
         Creature DonQuixote_receiver = Applier

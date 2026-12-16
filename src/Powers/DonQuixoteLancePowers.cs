@@ -142,9 +142,19 @@ public sealed class DonQuixotePowerBloodRecast : ModPowerTemplate
     private int DonQuixote_Forges;
 
     /// <summary>
+    /// 打出过的「鲜血重铸」张数（含升级版），与 Amount 分开记，方便混打时按张结算。
+    /// </summary>
+    private int DonQuixote_playedCopies;
+
+    /// <summary>
+    /// 其中升级版的张数（每张升级版额外增幅 1 次）。
+    /// </summary>
+    private int DonQuixote_upgradedCopies;
+
+    /// <summary>
     /// 升级版：每次血铸同时增幅 1。
     /// </summary>
-    public bool DonQuixote_Amplified;
+    public bool DonQuixote_Amplified => DonQuixote_upgradedCopies > 0;
 
     public override PowerType Type => PowerType.None;
 
@@ -153,6 +163,18 @@ public sealed class DonQuixotePowerBloodRecast : ModPowerTemplate
     public override string CustomIconPath => "res://DonQuixote/images/powers/blood_recast.png";
 
     public override string CustomBigIconPath => "res://DonQuixote/images/powers/blood_recast_big.png";
+
+    /// <summary>
+    /// 每打出一张牌调用一次：登记这一张是否升级版。
+    /// </summary>
+    public void DonQuixote_Initialize(bool DonQuixote_upgraded)
+    {
+        DonQuixote_playedCopies++;
+        if (DonQuixote_upgraded)
+        {
+            DonQuixote_upgradedCopies++;
+        }
+    }
 
     public override async Task AfterPowerAmountChanged(
         PlayerChoiceContext DonQuixote_choiceContext,
@@ -181,12 +203,24 @@ public sealed class DonQuixotePowerBloodRecast : ModPowerTemplate
         }
 
         DonQuixote_Forges = DonQuixote_should;
+
+        // 每张「鲜血重铸」都是独立一份：N 张就每 6 点硬血血铸 N 次；
+        // 升级版各多增幅 1 次（混打时只有升级版那几张多增幅）。
+        int DonQuixote_copies = Amount > 0 ? Amount : 1;
+        decimal DonQuixote_weight = DonQuixote_playedCopies > 0
+            ? (decimal)DonQuixote_copies / DonQuixote_playedCopies
+            : 1m;
+        int DonQuixote_amplifies = (int)Math.Round(DonQuixote_upgradedCopies * DonQuixote_weight);
+
         for (int DonQuixote_i = 0; DonQuixote_i < DonQuixote_delta; DonQuixote_i++)
         {
-            await DonQuixoteLance.DonQuixote_Forge(
-                DonQuixote_choiceContext, Owner.Player, 1, DonQuixote_cardSource);
+            for (int DonQuixote_j = 0; DonQuixote_j < DonQuixote_copies; DonQuixote_j++)
+            {
+                await DonQuixoteLance.DonQuixote_Forge(
+                    DonQuixote_choiceContext, Owner.Player, 1, DonQuixote_cardSource);
+            }
 
-            if (DonQuixote_Amplified)
+            for (int DonQuixote_j = 0; DonQuixote_j < DonQuixote_amplifies; DonQuixote_j++)
             {
                 await DonQuixoteLance.DonQuixote_Amplify(
                     DonQuixote_choiceContext, Owner.Player, 1, DonQuixote_cardSource);

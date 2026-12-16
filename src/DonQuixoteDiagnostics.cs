@@ -125,9 +125,13 @@ internal static class DonQuixoteDiagnostics
                 0);
 
             bool DonQuixote_corruptible = ModelDb.Card<Cards.DonQuixoteResoluteHeart>() is IDonQuixoteCorruptible DonQuixote_ci
-                && DonQuixote_ci.DonQuixote_CorruptedCanonical is Cards.DonQuixoteHope;
+                && DonQuixote_ci.DonQuixote_CorruptedCanonical is Cards.DonQuixoteWakingDream;
+            int DonQuixote_resoluteAt = (ModelDb.Card<Cards.DonQuixoteResoluteHeart>() is IDonQuixoteCorruptible DonQuixote_resolute
+                ? DonQuixote_resolute.DonQuixote_CorruptAt
+                : -1);
             DonQuixote_Logger.Info(
-                $"[DonQuixote] selftest resolute_heart_to_hope={DonQuixote_corruptible}", 0);
+                $"[DonQuixote] selftest resolute_heart_to_waking_dream={DonQuixote_corruptible} corrupt_at={DonQuixote_resoluteAt}",
+                0);
 
             // 卡面文本能否正常渲染（格式写错会在 GetFormattedText 里抛 LocException）。
             DonQuixote_Logger.Info(
@@ -177,6 +181,16 @@ internal static class DonQuixoteDiagnostics
             // 拉曼却领舞台：两张背景贴图、两首自定义曲子、两张能力卡都必须能取到。
             DonQuixote_Logger.Info(
                 "[DonQuixote] selftest stage " + DonQuixoteStageDirector.DonQuixote_ContentProbe(),
+                0);
+
+            // 巴里战入场动画：107 帧精灵表必须能加载。
+            DonQuixote_Logger.Info(
+                "[DonQuixote] selftest barry_intro " + DonQuixoteBarryIntro.DonQuixote_Probe(),
+                0);
+
+            // 巴里战 BGM：mp3 必须打进 PCK 且能解码（不能等到进战斗才发现没声音）。
+            DonQuixote_Logger.Info(
+                "[DonQuixote] selftest barry_music " + DonQuixoteBarryMusic.DonQuixote_ContentProbe(),
                 0);
 
             // 折射轨道线：章节是否真的进了 Acts 列表、Boss/先古/自定义地图能不能取到。

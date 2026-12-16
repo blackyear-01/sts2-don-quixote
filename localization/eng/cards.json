@@ -170,6 +170,8 @@
   "DON_QUIXOTE_CARD_DON_QUIXOTE_GUARD_RIPOSTE_STRIKE.description": "Deal {Damage:diff()} damage.\nApply {BleedStrength:diff()} [red]Bleed[/red].",
   "DON_QUIXOTE_CARD_DON_QUIXOTE_RESOLUTE_HEART.title": "A Brave Knight's Resolve",
   "DON_QUIXOTE_CARD_DON_QUIXOTE_RESOLUTE_HEART.description": "[gold]Corruption[/gold] {Corruption:diff()}.\nGain [gold]Heart of a Brave Knight[/gold].",
+  "DON_QUIXOTE_CARD_DON_QUIXOTE_WAKING_DREAM.title": "Waking From a Hazy, Beautiful Dream",
+  "DON_QUIXOTE_CARD_DON_QUIXOTE_WAKING_DREAM.description": "Gain [gold]Heart of Awakened Reality[/gold].",
   "DON_QUIXOTE_CARD_DON_QUIXOTE_HOPE.title": "Hope",
   "DON_QUIXOTE_CARD_DON_QUIXOTE_HOPE.description": "Gain {Hope:diff()} [gold]Hope[/gold].",
   "DON_QUIXOTE_CARD_DON_QUIXOTE_ABANDON_ALL.title": "Leave Everything Behind",

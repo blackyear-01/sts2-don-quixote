@@ -22,8 +22,46 @@ internal static class DonQuixoteCombatPose
 
     private static bool DonQuixote_DefendAnimMissing;
 
+    /// <summary>
+    /// 已经提示过一次「不是我们的角色，跳过防御姿势」。
+    /// </summary>
+    private static bool DonQuixote_ForeignSkipLogged;
+
+    /// <summary>
+    /// 这个单位是不是本模组的堂吉诃德玩家。
+    ///
+    /// **必须过滤**：<see cref="Creature.DamageBlockInternal"/> 是全游戏共用的，
+    /// 不过滤就会给队友 / 别的模组角色（多形态角色尤其明显）在 **track 0** 强播
+    /// 我们骨架里的 defend + idle_loop，把人家形态的动画状态顶掉，
+    /// 看起来就是「一进战斗（格挡几下）就变回初始形态」。
+    /// </summary>
+    private static bool DonQuixote_IsOurs(Creature DonQuixote_Creature)
+    {
+        try
+        {
+            return DonQuixote_Creature?.Player?.Character is DonQuixoteCharacter;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
     public static void DonQuixote_PlayGuard(Creature DonQuixote_Creature)
     {
+        if (!DonQuixote_IsOurs(DonQuixote_Creature))
+        {
+            if (!DonQuixote_ForeignSkipLogged)
+            {
+                DonQuixote_ForeignSkipLogged = true;
+                DonQuixoteModEntry.DonQuixote_Logger?.Info(
+                    "[DonQuixote] guard pose skipped: not our character "
+                    + (DonQuixote_Creature?.Name.ToString() ?? "null"), 0);
+            }
+
+            return;
+        }
+
         NCreature? DonQuixote_Node = DonQuixote_FindNode(DonQuixote_Creature);
         if (DonQuixote_Node == null || !DonQuixote_Node.HasSpineAnimation)
         {

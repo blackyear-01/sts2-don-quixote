@@ -63,6 +63,139 @@ public sealed class DonQuixotePowerBraveHeart : ModPowerTemplate
 }
 
 /// <summary>
+/// 心-认清现实的决绝：受到的伤害 -25%；
+/// 打出堕落牌造成伤害时，按这张牌的总伤害 10%（向上取整）获得等量摇曳【血魔】；
+/// 消耗血宴时，为全体友方回复消耗量 50% 的生命。
+/// 图标与人物特效都套用「心-勇敢的骑士」。
+/// </summary>
+public sealed class DonQuixotePowerClearEyes : ModPowerTemplate
+{
+    public const decimal DonQuixote_DamageTakenMultiplier = 0.75m;
+
+    /// <summary>
+    /// 堕落牌伤害转摇曳的比率。
+    /// </summary>
+    public const decimal DonQuixote_WaveringRate = 0.10m;
+
+    /// <summary>
+    /// 消耗血宴转治疗（给全体友方）的比率。
+    /// </summary>
+    public const decimal DonQuixote_FeastHealRate = 0.50m;
+
+    public override PowerType Type => PowerType.Buff;
+
+    public override PowerStackType StackType => PowerStackType.Single;
+
+    // 用户指定：效果图（状态图标）直接套用「心-勇敢的骑士」。
+    public override string CustomIconPath => "res://DonQuixote/images/powers/brave_heart.png";
+
+    public override string CustomBigIconPath => "res://DonQuixote/images/powers/brave_heart_big.png";
+
+    /// <summary>
+    /// 按卡累计伤害：多段攻击逐段取整会把摇曳撑大，所以等这张牌结算完再一次性折。
+    /// </summary>
+    private sealed class DonQuixoteClearEyesState
+    {
+        public readonly Dictionary<CardModel, decimal> DonQuixote_pending =
+            new Dictionary<CardModel, decimal>();
+    }
+
+    private DonQuixoteClearEyesState DonQuixote_State => GetInternalData<DonQuixoteClearEyesState>();
+
+    protected override object InitInternalData()
+    {
+        return new DonQuixoteClearEyesState();
+    }
+
+    public override decimal ModifyDamageMultiplicative(
+        Creature DonQuixote_target,
+        decimal DonQuixote_amount,
+        ValueProp DonQuixote_props,
+        Creature DonQuixote_dealer,
+        CardModel DonQuixote_cardSource,
+        CardPlay DonQuixote_cardPlay)
+    {
+        if (Owner != null && DonQuixote_target != null && ReferenceEquals(DonQuixote_target, Owner))
+        {
+            return DonQuixote_DamageTakenMultiplier;
+        }
+
+        return 1m;
+    }
+
+    public override Task AfterDamageGiven(
+        PlayerChoiceContext DonQuixote_choiceContext,
+        Creature DonQuixote_dealer,
+        DamageResult DonQuixote_result,
+        ValueProp DonQuixote_props,
+        Creature DonQuixote_target,
+        CardModel DonQuixote_cardSource)
+    {
+        if (Owner == null
+            || DonQuixote_dealer == null
+            || !ReferenceEquals(DonQuixote_dealer, Owner)
+            || DonQuixote_result == null
+            || DonQuixote_cardSource is not IDonQuixoteCorruptedCard)
+        {
+            return Task.CompletedTask;
+        }
+
+        decimal DonQuixote_total = DonQuixote_result.TotalDamage;
+        if (DonQuixote_total <= 0m)
+        {
+            return Task.CompletedTask;
+        }
+
+        DonQuixoteClearEyesState DonQuixote_state = DonQuixote_State;
+        if (DonQuixote_state == null)
+        {
+            return Task.CompletedTask;
+        }
+
+        // 兜底：异常情况下残留的条目不要无限增长。
+        if (DonQuixote_state.DonQuixote_pending.Count > 16)
+        {
+            DonQuixote_state.DonQuixote_pending.Clear();
+        }
+
+        DonQuixote_state.DonQuixote_pending.TryGetValue(DonQuixote_cardSource, out decimal DonQuixote_accrued);
+        DonQuixote_state.DonQuixote_pending[DonQuixote_cardSource] = DonQuixote_accrued + DonQuixote_total;
+
+        return Task.CompletedTask;
+    }
+
+    public override async Task AfterCardPlayed(
+        PlayerChoiceContext DonQuixote_choiceContext,
+        CardPlay DonQuixote_cardPlay)
+    {
+        if (Owner == null || Owner.IsDead || DonQuixote_cardPlay?.Card == null)
+        {
+            return;
+        }
+
+        DonQuixoteClearEyesState DonQuixote_state = DonQuixote_State;
+        if (DonQuixote_state == null
+            || !DonQuixote_state.DonQuixote_pending.TryGetValue(
+                DonQuixote_cardPlay.Card, out decimal DonQuixote_damage))
+        {
+            return;
+        }
+
+        DonQuixote_state.DonQuixote_pending.Remove(DonQuixote_cardPlay.Card);
+
+        int DonQuixote_wavering = (int)DonQuixoteBloodMagic.DonQuixote_CeilPercent(
+            DonQuixote_damage, DonQuixote_WaveringRate);
+        if (DonQuixote_wavering <= 0)
+        {
+            return;
+        }
+
+        await DonQuixoteBloodMagic.DonQuixote_GainWavering(
+            DonQuixote_choiceContext, Owner, DonQuixote_wavering, DonQuixote_cardPlay.Card);
+    }
+}
+
+/// <summary>
 /// 望：下一张自己打出的攻击牌造成的伤害 +25%（每层 +25%，可叠加），那张牌打完就消失。
 /// </summary>
 public sealed class DonQuixotePowerHope : ModPowerTemplate
@@ -517,14 +650,59 @@ public sealed class DonQuixotePowerGuardAssist : ModPowerTemplate
 /// </summary>
 public sealed class DonQuixotePowerReinforcedDefense : ModPowerTemplate
 {
+    /// <summary>
+    /// 是否由升级版「加强防御」打出（与层数无关）。
+    /// 以前用 Amount >= 2 当升级标记，结果打两张普通版就变成了升级效果。
+    /// </summary>
+    private bool DonQuixote_upgraded;
+
     public static bool DonQuixote_IsUpgradedAmount(Creature DonQuixote_creature)
     {
-        return DonQuixoteBloodMagic.DonQuixote_AmountOf<DonQuixotePowerReinforcedDefense>(DonQuixote_creature) >= 2;
+        DonQuixotePowerReinforcedDefense DonQuixote_power =
+            DonQuixoteBloodMagic.DonQuixote_Find<DonQuixotePowerReinforcedDefense>(DonQuixote_creature);
+        return DonQuixote_power != null && DonQuixote_power.DonQuixote_upgraded;
     }
 
     public static bool DonQuixote_KeepsBloodArmor(Creature DonQuixote_creature)
     {
         return DonQuixote_IsUpgradedAmount(DonQuixote_creature);
+    }
+
+    /// <summary>
+    /// 打出升级版时标记；普通版不会清除这个标记。
+    /// </summary>
+    public void DonQuixote_Initialize(bool DonQuixote_isUpgraded)
+    {
+        if (DonQuixote_isUpgraded)
+        {
+            DonQuixote_upgraded = true;
+        }
+    }
+
+    /// <summary>
+    /// 这个状态是「有/没有」型，层数固定 1，重复打只刷新不叠层。
+    /// </summary>
+    public override bool TryModifyPowerAmountReceived(
+        PowerModel DonQuixote_canonicalPower,
+        Creature DonQuixote_target,
+        decimal DonQuixote_amount,
+        Creature? DonQuixote_applier,
+        out decimal DonQuixote_modifiedAmount)
+    {
+        DonQuixote_modifiedAmount = DonQuixote_amount;
+
+        if (DonQuixote_amount <= 0m || DonQuixote_canonicalPower is not DonQuixotePowerReinforcedDefense)
+        {
+            return false;
+        }
+
+        if (Amount >= 1)
+        {
+            DonQuixote_modifiedAmount = 0m;
+            return true;
+        }
+
+        return false;
     }
 
     public override PowerType Type => PowerType.Buff;
@@ -625,7 +803,8 @@ public sealed class DonQuixotePowerGritCap : ModPowerTemplate
         decimal DonQuixote_amount,
         ValueProp DonQuixote_props,
         Creature DonQuixote_dealer,
-        CardModel DonQuixote_cardSource)
+        CardModel DonQuixote_cardSource,
+        DamagePreviewTiming DonQuixote_timing)
     {
         if (Owner == null || DonQuixote_target == null || !ReferenceEquals(DonQuixote_target, Owner))
         {

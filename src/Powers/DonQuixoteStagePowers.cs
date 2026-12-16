@@ -205,6 +205,16 @@ internal static class DonQuixoteStageRules
             }
 
             int DonQuixote_amount = DonQuixote_power.Amount;
+
+            // 有硬上限的状态（眷属 1 / 责任感 1 / 情感等级 5）：翻倍不能把上限顶穿。
+            int DonQuixote_cap = DonQuixote_MaxAmountOf(DonQuixote_power);
+            if (DonQuixote_amount >= DonQuixote_cap)
+            {
+                continue;
+            }
+
+            DonQuixote_amount = Math.Min(DonQuixote_amount, DonQuixote_cap - DonQuixote_amount);
+
             await PowerCmd.ModifyAmount(
                 DonQuixote_ctx, DonQuixote_power, DonQuixote_amount, DonQuixote_target, null, true);
 
@@ -215,6 +225,24 @@ internal static class DonQuixoteStageRules
                     ?.DonQuixote_RefreshAmountDisplay();
             }
         }
+    }
+
+    /// <summary>
+    /// 状态层数的硬上限（没有上限时返回 <see cref="int.MaxValue"/>）。
+    ///
+    /// 眷属 / 责任感 是「有没有」型的状态，最多 1 层；情感等级最高 5 级。
+    /// 噩梦的拉曼却领的翻倍、其它叠加都要先过这里，不能再顶穿上限。
+    /// </summary>
+    public static int DonQuixote_MaxAmountOf(PowerModel DonQuixote_power)
+    {
+        return DonQuixote_power switch
+        {
+            DonQuixotePowerFollower => DonQuixotePowerFollower.DonQuixote_MaxAmount,
+            DonQuixotePowerResponsibility => DonQuixotePowerResponsibility.DonQuixote_MaxAmount,
+            DonQuixotePowerReinforcedDefense => 1,
+            DonQuixotePowerEmotionLevel => DonQuixotePowerEmotionLevel.DonQuixote_MaxLevel,
+            _ => int.MaxValue,
+        };
     }
 
     private static bool DonQuixote_IsClearable(PowerModel DonQuixote_power, PowerType DonQuixote_type)

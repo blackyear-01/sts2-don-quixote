@@ -189,7 +189,7 @@ public sealed class DonQuixoteGuardRiposteStrike : ModCardTemplate
 }
 
 /// <summary>
-/// 勇敢骑士的决心：2 费能力，堕落 40 / 骑士词条，获得「心-勇敢的骑士」。
+/// 勇敢骑士的决心：2 费能力，堕落 80 / 骑士词条，获得「心-勇敢的骑士」。
 /// </summary>
 [RegisterCard(typeof(DonQuixoteCardPool))]
 public sealed class DonQuixoteResoluteHeart : ModCardTemplate, IDonQuixoteCorruptible
@@ -199,16 +199,16 @@ public sealed class DonQuixoteResoluteHeart : ModCardTemplate, IDonQuixoteCorrup
     /// </summary>
     public override string CustomPortraitPath => "res://DonQuixote/images/cards/resolute_heart.png";
 
-    public const int DonQuixote_CorruptionThreshold = 40;
+    public const int DonQuixote_CorruptionThreshold = 80;
 
     public int DonQuixote_CorruptAt => DonQuixote_CorruptionThreshold;
 
     public CardModel DonQuixote_CorruptedVersion(Player DonQuixote_owner)
     {
-        return CardScope.CreateCard(ModelDb.Card<DonQuixoteHope>(), DonQuixote_owner);
+        return CardScope.CreateCard(ModelDb.Card<DonQuixoteWakingDream>(), DonQuixote_owner);
     }
 
-    public CardModel DonQuixote_CorruptedCanonical => ModelDb.Card<DonQuixoteHope>();
+    public CardModel DonQuixote_CorruptedCanonical => ModelDb.Card<DonQuixoteWakingDream>();
 
     /// <summary>
     /// 「骑士」词条：对有[gold]决斗对象[/gold]的敌人伤害 +50%。
@@ -222,7 +222,7 @@ public sealed class DonQuixoteResoluteHeart : ModCardTemplate, IDonQuixoteCorrup
 
     protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[]
     {
-        new DynamicVar("Corruption", 40m),
+        new DynamicVar("Corruption", 80m),
     };
 
     protected override async Task OnPlay(PlayerChoiceContext DonQuixote_ctx, CardPlay DonQuixote_play)
@@ -243,10 +243,42 @@ public sealed class DonQuixoteResoluteHeart : ModCardTemplate, IDonQuixoteCorrup
 }
 
 /// <summary>
-/// 望：2 费技能，获得 1 层「望」，消耗（升级后获得保留）。
+/// 于朦胧美好的梦中苏醒：勇敢骑士的决心的堕落版本。1 费能力，获得「心-认清现实的决绝」。
+/// 卡图沿用勇敢骑士的决心（用户指定）。
 /// </summary>
 [RegisterCard(typeof(DonQuixoteCardPool))]
-public sealed class DonQuixoteHope : ModCardTemplate, IDonQuixoteCorruptedCard
+public sealed class DonQuixoteWakingDream : ModCardTemplate, IDonQuixoteCorruptedCard
+{
+    public override string CustomPortraitPath => "res://DonQuixote/images/cards/resolute_heart.png";
+
+    public DonQuixoteWakingDream()
+        : base(1, CardType.Power, CardRarity.Rare, TargetType.Self)
+    {
+    }
+
+    protected override async Task OnPlay(PlayerChoiceContext DonQuixote_ctx, CardPlay DonQuixote_play)
+    {
+        if (Owner?.Creature == null)
+        {
+            return;
+        }
+
+        await PowerCmd.Apply<DonQuixotePowerClearEyes>(
+            DonQuixote_ctx, Owner.Creature, 1m, Owner.Creature, this, false);
+    }
+
+    protected override void OnUpgrade()
+    {
+        AddKeyword(CardKeyword.Innate);
+    }
+}
+
+/// <summary>
+/// 望：2 费技能，获得 1 层「望」，消耗（升级后获得保留）。
+/// 已从堕落卡移出，作为普通卡框的独立卡牌（仍属堂吉诃德卡池）。
+/// </summary>
+[RegisterCard(typeof(DonQuixoteCardPool))]
+public sealed class DonQuixoteHope : ModCardTemplate
 {
     /// <summary>
     /// 卡面插画（资源\效果 对应 png）。
@@ -635,8 +667,12 @@ public sealed class DonQuixoteReinforceDefense : ModCardTemplate
             return;
         }
 
-        // 层数 1 = 基础版，2 = 升级版（血铠也不再减少）。
+        // 层数固定 1（只表示「有」），升级与否单独记在状态上：
+        // 两张普通版不能叠成升级版，升级版也不会被后打的普通版降级。
         await PowerCmd.Apply<DonQuixotePowerReinforcedDefense>(
-            DonQuixote_ctx, Owner.Creature, IsUpgraded ? 2m : 1m, Owner.Creature, this, false);
+            DonQuixote_ctx, Owner.Creature, 1m, Owner.Creature, this, false);
+
+        DonQuixoteBloodMagic.DonQuixote_Find<DonQuixotePowerReinforcedDefense>(Owner.Creature)
+            ?.DonQuixote_Initialize(IsUpgraded);
     }
 }

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -7,6 +8,7 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
@@ -43,8 +45,25 @@ public sealed class DonQuixotePowerBloodfiendMight : ModPowerTemplate
 
     public override string CustomBigIconPath => "res://DonQuixote/images/powers/bloodfiend_might_big.png";
 
+    private static int DonQuixote_Stacks(int DonQuixote_amount)
+    {
+        return DonQuixote_amount > 0 ? DonQuixote_amount : 1;
+    }
+
+    public override LocString Description
+    {
+        get
+        {
+            LocString DonQuixote_text = base.Description;
+            int DonQuixote_stacks = DonQuixote_Stacks(Amount);
+            DonQuixote_text.Add("Heal", DonQuixote_HealPerAttack * DonQuixote_stacks);
+            DonQuixote_text.Add("Strength", DonQuixote_TempStrengthPerTurn * DonQuixote_stacks);
+            return DonQuixote_text;
+        }
+    }
+
     /// <summary>
-    /// 每次攻击（不是每段伤害）恢复 2 点生命。
+    /// 每次攻击（不是每段伤害）恢复 2 点生命（每层各算一份）。
     /// </summary>
     public override async Task AfterAttack(
         PlayerChoiceContext DonQuixote_choiceContext,
@@ -66,7 +85,7 @@ public sealed class DonQuixotePowerBloodfiendMight : ModPowerTemplate
             return;
         }
 
-        await CreatureCmd.Heal(DonQuixote_owner, DonQuixote_HealPerAttack, true);
+        await CreatureCmd.Heal(DonQuixote_owner, DonQuixote_HealPerAttack * DonQuixote_Stacks(Amount), true);
     }
 
     public override async Task BeforeSideTurnStart(
@@ -89,7 +108,7 @@ public sealed class DonQuixotePowerBloodfiendMight : ModPowerTemplate
         await PowerCmd.Apply<FlexPotionPower>(
             DonQuixote_choiceContext,
             DonQuixote_owner,
-            DonQuixote_TempStrengthPerTurn,
+            DonQuixote_TempStrengthPerTurn * DonQuixote_Stacks(Amount),
             DonQuixote_owner,
             (CardModel)null,
             false);
@@ -104,7 +123,13 @@ public sealed class DonQuixotePowerEternalThirst : ModPowerTemplate
     private const int DonQuixote_FeastCostPerTurn = 30;
 
     /// <summary>
-    /// 每多少点血宴换 1 点生命（升级 15 → 10）。
+    /// 每一张「永恒饥渴」自己的换算率（升级 5 / 普通 10）。
+    /// 混着打时各张按自己的换算率结算，不会出现后打的普通版把升级版覆盖回 10 的情况。
+    /// </summary>
+    private readonly List<int> DonQuixote_healPerCopies = new List<int>();
+
+    /// <summary>
+    /// 每多少点血宴换 1 点生命（兼容旧字段：记录已打出的最优换算率）。
     /// </summary>
     [MegaCrit.Sts2.Core.Saves.Runs.SavedProperty(
         MegaCrit.Sts2.Core.Saves.Runs.SerializationCondition.SaveIfNotTypeDefault)]
@@ -118,9 +143,27 @@ public sealed class DonQuixotePowerEternalThirst : ModPowerTemplate
 
     public override string CustomBigIconPath => "res://DonQuixote/images/powers/eternal_thirst_big.png";
 
+    public override LocString Description
+    {
+        get
+        {
+            LocString DonQuixote_text = base.Description;
+            int DonQuixote_stacks = Amount > 0 ? Amount : 1;
+            DonQuixote_text.Add("Feast", DonQuixote_FeastCostPerTurn * DonQuixote_stacks);
+            DonQuixote_text.Add("Bleeds", DonQuixote_stacks);
+            return DonQuixote_text;
+        }
+    }
+
     public void DonQuixote_Initialize(int DonQuixote_healPer)
     {
-        if (DonQuixote_healPer > 0)
+        if (DonQuixote_healPer <= 0)
+        {
+            return;
+        }
+
+        DonQuixote_healPerCopies.Add(DonQuixote_healPer);
+        if (DonQuixote_HealPer <= 0 || DonQuixote_healPer < DonQuixote_HealPer)
         {
             DonQuixote_HealPer = DonQuixote_healPer;
         }
@@ -143,34 +186,63 @@ public sealed class DonQuixotePowerEternalThirst : ModPowerTemplate
             return;
         }
 
-        // 这里的「消耗」不属于卡面的「血宴 X / 至多消耗 X 点血宴」。
-        int DonQuixote_have = DonQuixoteBloodMagic.DonQuixote_BloodFeast(DonQuixote_owner);
-        int DonQuixote_spend = DonQuixote_have > DonQuixote_FeastCostPerTurn
-            ? DonQuixote_FeastCostPerTurn
-            : DonQuixote_have;
-
-        if (DonQuixote_spend > 0)
+        if (DonQuixote_healPerCopies.Count == 0)
         {
-            await DonQuixoteBloodMagic.DonQuixote_ConsumeBloodFeast(
-                DonQuixote_choiceContext, DonQuixote_owner, DonQuixote_spend, (CardModel)null);
+            DonQuixote_healPerCopies.Add(DonQuixote_HealPer > 0 ? DonQuixote_HealPer : 15);
         }
 
-        int DonQuixote_healPer = DonQuixote_HealPer > 0 ? DonQuixote_HealPer : 15;
-        int DonQuixote_heal = DonQuixote_spend / DonQuixote_healPer;
+        // 这里的「消耗」不属于卡面的「血宴 X / 至多消耗 X 点血宴」。
+        // 每张「永恒饥渴」各自消耗至多 30 点血宴（Nightmare Land 翻倍层数时按比例放大）。
+        int DonQuixote_have = DonQuixoteBloodMagic.DonQuixote_BloodFeast(DonQuixote_owner);
+        decimal DonQuixote_weight = Amount > 0
+            ? (decimal)Amount / DonQuixote_healPerCopies.Count
+            : 1m;
+        int DonQuixote_remaining = DonQuixote_have;
+        int DonQuixote_spendTotal = 0;
+        int DonQuixote_heal = 0;
+        foreach (int DonQuixote_healPer in DonQuixote_healPerCopies)
+        {
+            int DonQuixote_budget = (int)Math.Floor(DonQuixote_FeastCostPerTurn * DonQuixote_weight);
+            if (DonQuixote_budget <= 0 || DonQuixote_remaining <= 0)
+            {
+                continue;
+            }
+
+            int DonQuixote_spend = DonQuixote_remaining > DonQuixote_budget
+                ? DonQuixote_budget
+                : DonQuixote_remaining;
+            DonQuixote_remaining -= DonQuixote_spend;
+            DonQuixote_spendTotal += DonQuixote_spend;
+
+            int DonQuixote_rate = DonQuixote_healPer > 0 ? DonQuixote_healPer : 15;
+            DonQuixote_heal += DonQuixote_spend / DonQuixote_rate;
+        }
+
+        if (DonQuixote_spendTotal > 0)
+        {
+            await DonQuixoteBloodMagic.DonQuixote_ConsumeBloodFeast(
+                DonQuixote_choiceContext, DonQuixote_owner, DonQuixote_spendTotal, (CardModel)null);
+        }
+
         if (DonQuixote_heal > 0 && DonQuixote_owner.CurrentHp < DonQuixote_owner.MaxHp)
         {
             await CreatureCmd.Heal(DonQuixote_owner, DonQuixote_heal, true);
         }
 
-        foreach (Creature DonQuixote_enemy in DonQuixoteBloodMagic.DonQuixote_EnemiesOf(DonQuixote_owner).ToList())
+        // 每张「永恒饥渴」各触发 1 轮全体流血。
+        int DonQuixote_triggers = Amount > 0 ? Amount : 1;
+        for (int DonQuixote_i = 0; DonQuixote_i < DonQuixote_triggers; DonQuixote_i++)
         {
-            if (DonQuixote_enemy == null || DonQuixote_enemy.IsDead)
+            foreach (Creature DonQuixote_enemy in DonQuixoteBloodMagic.DonQuixote_EnemiesOf(DonQuixote_owner).ToList())
             {
-                continue;
-            }
+                if (DonQuixote_enemy == null || DonQuixote_enemy.IsDead)
+                {
+                    continue;
+                }
 
-            await DonQuixoteBloodMagic.DonQuixote_TriggerBleed(
-                DonQuixote_choiceContext, DonQuixote_enemy, true);
+                await DonQuixoteBloodMagic.DonQuixote_TriggerBleed(
+                    DonQuixote_choiceContext, DonQuixote_enemy, true);
+            }
         }
     }
 }

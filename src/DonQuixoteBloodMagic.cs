@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using DonQuixote.Powers;
 using MegaCrit.Sts2.Core.Commands;
@@ -12,6 +13,63 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
 
 namespace DonQuixote;
+
+/// <summary>
+/// 「这一段伤害是流血结算」的标记。
+///
+/// 流血走的是正常的 <c>CreatureCmd.Damage</c>，因此会触发所有 <c>AfterDamageReceived</c> 钩子。
+/// 白月骑士的 <c>扎穿_箭矢_X</c> 全部挂在这个钩子上，如果不加标记，一次流血跳伤就会：
+/// 红追打 10 点 + 再叠一层流血、白叠 20 层精神裂痕、蓝掉 10 点生命上限，
+/// 而且红的追打 + 新叠的流血会在同一回合里连锁成无限循环。
+/// 所以在流血结算前后置标记，箭矢效果看到标记就直接返回。
+/// </summary>
+internal static class DonQuixoteBleedHitState
+{
+    private static readonly HashSet<Creature> DonQuixote_Hitting = new HashSet<Creature>();
+
+    public static bool DonQuixote_IsBleedHit(Creature DonQuixote_creature)
+    {
+        return DonQuixote_creature != null && DonQuixote_Hitting.Contains(DonQuixote_creature);
+    }
+
+    public static void DonQuixote_Begin(Creature DonQuixote_creature)
+    {
+        if (DonQuixote_creature != null)
+        {
+            DonQuixote_Hitting.Add(DonQuixote_creature);
+        }
+    }
+
+    public static void DonQuixote_End(Creature DonQuixote_creature)
+    {
+        if (DonQuixote_creature != null)
+        {
+            DonQuixote_Hitting.Remove(DonQuixote_creature);
+        }
+    }
+}
+
+/// <summary>
+/// 「这一次卡牌打出已经结算过了」的共享去重表。
+///
+/// 状态钩子 <c>AfterCardPlayed</c> 会被同一个 <see cref="CardPlay"/> 派发多次：
+/// 状态有多个实例时（上限 1 层的状态被反复施加时，被截断成 0 层的实例也会留在身上），
+/// 每个实例都会跑一遍，于是一张牌变成 +10 / +15 流血。
+/// 这里按 CardPlay 对象弱引用去重、跨实例共享；真正重新打出（不灭自动重打、重放）是新的
+/// CardPlay 对象，照常结算。
+/// </summary>
+internal static class DonQuixoteCardPlayLedger
+{
+    private static readonly ConditionalWeakTable<CardPlay, CardPlay> DonQuixote_Seen = new();
+
+    /// <summary>
+    /// 这次打出是第一次结算时返回 true；重复派发返回 false。
+    /// </summary>
+    public static bool DonQuixote_TryMark(CardPlay DonQuixote_play)
+    {
+        return DonQuixote_play != null && DonQuixote_Seen.TryAdd(DonQuixote_play, DonQuixote_play);
+    }
+}
 
 /// <summary>
 /// Shared helpers for the 血魔 (blood demon) keyword family: 血宴 / 堕落值 / 流血 / 复还的血之冲动.
@@ -204,6 +262,25 @@ internal static class DonQuixoteBloodMagic
                 DonQuixote_BleedLayers(DonQuixote_target), DonQuixote_layers);
         }
 
+        // 白月骑士：流血最高叠加 300 级 10 层（文档「白月骑士」状态第四条）。
+        if (DonQuixote_AmountOf<Powers.DonQuixotePowerWhiteMoonKnight>(DonQuixote_target) > 0)
+        {
+            const int DonQuixote_CapStrength = 300;
+            const int DonQuixote_CapLayers = 10;
+
+            if (DonQuixote_strength > 0)
+            {
+                int DonQuixote_room = DonQuixote_CapStrength - DonQuixote_BleedStrength(DonQuixote_target);
+                DonQuixote_strength = Math.Max(0, Math.Min(DonQuixote_strength, DonQuixote_room));
+            }
+
+            if (DonQuixote_layers > 0)
+            {
+                int DonQuixote_room = DonQuixote_CapLayers - DonQuixote_BleedLayers(DonQuixote_target);
+                DonQuixote_layers = Math.Max(0, Math.Min(DonQuixote_layers, DonQuixote_room));
+            }
+        }
+
         if (DonQuixote_layers > 0)
         {
             // 施加层数时若当前强度为 0，先 +1 强度再增加层数。
@@ -343,8 +420,56 @@ internal static class DonQuixoteBloodMagic
             return;
         }
 
+        int DonQuixote_before = DonQuixote_BloodFeast(DonQuixote_target);
+
         await PowerCmd.ModifyAmount(
             DonQuixote_ctx, DonQuixote_feast, -DonQuixote_amount, DonQuixote_target, DonQuixote_source, false);
+
+        int DonQuixote_spent = DonQuixote_before - DonQuixote_BloodFeast(DonQuixote_target);
+        if (DonQuixote_spent > 0)
+        {
+            await DonQuixote_HealAlliesOnFeastSpent(DonQuixote_ctx, DonQuixote_target, DonQuixote_spent);
+        }
+    }
+
+    /// <summary>
+    /// 「心-认清现实的决绝」：消耗血宴时，为全体友方回复消耗量 50% 的生命。
+    /// </summary>
+    private static async Task DonQuixote_HealAlliesOnFeastSpent(
+        PlayerChoiceContext DonQuixote_ctx,
+        Creature DonQuixote_target,
+        int DonQuixote_spent)
+    {
+        try
+        {
+            if (DonQuixote_Find<DonQuixotePowerClearEyes>(DonQuixote_target) == null)
+            {
+                return;
+            }
+
+            decimal DonQuixote_heal = DonQuixote_CeilPercent(
+                DonQuixote_spent, DonQuixotePowerClearEyes.DonQuixote_FeastHealRate);
+            if (DonQuixote_heal <= 0m)
+            {
+                return;
+            }
+
+            // 全体友方 = 场上所有玩家侧单位（玩家角色 + 眷属，都活着）。
+            List<Creature> DonQuixote_allies = DonQuixote_PlayerCreatures(DonQuixote_target);
+            for (int DonQuixote_i = 0; DonQuixote_i < DonQuixote_allies.Count; DonQuixote_i++)
+            {
+                await CreatureCmd.Heal(DonQuixote_allies[DonQuixote_i], DonQuixote_heal, true);
+            }
+
+            DonQuixoteModEntry.DonQuixote_Logger?.Info(
+                $"[DonQuixote] clear eyes: spent {DonQuixote_spent} blood feast, healed"
+                + $" {DonQuixote_allies.Count} allies for {DonQuixote_heal}", 0);
+        }
+        catch (Exception DonQuixote_Exception)
+        {
+            DonQuixoteModEntry.DonQuixote_Logger?.Warn(
+                "[DonQuixote] clear eyes heal on feast spent failed: " + DonQuixote_Exception.Message, 0);
+        }
     }
 
     /// <summary>
@@ -964,34 +1089,74 @@ internal static class DonQuixoteBloodMagic
             }
 
             int DonQuixote_hpBefore = DonQuixote_bleeding.CurrentHp;
-            if (DonQuixoteSettingsPage.DonQuixote_BleedEnhanced)
+
+            // 流血这一段伤害不算「受到伤害」：扎穿_箭矢_X 的追加效果（红追打 / 白精神裂痕 /
+            // 蓝降上限）一律不吃流血，否则流血每跳一次就会连锁触发一整轮箭矢效果。
+            DonQuixoteBleedHitState.DonQuixote_Begin(DonQuixote_bleeding);
+            try
             {
-                // 流血增强：无视防御与一切限伤。
-                await DonQuixote_DamageIgnoringLimits(
-                    DonQuixote_ctx,
-                    DonQuixote_bleeding,
-                    DonQuixote_perHit,
-                    DonQuixote_bleed.Applier ?? DonQuixote_bleeding,
-                    (CardModel)null,
-                    (CardPlay)null);
+                if (DonQuixoteSettingsPage.DonQuixote_BleedEnhanced)
+                {
+                    // 流血增强：无视防御与一切限伤。
+                    await DonQuixote_DamageIgnoringLimits(
+                        DonQuixote_ctx,
+                        DonQuixote_bleeding,
+                        DonQuixote_perHit,
+                        DonQuixote_bleed.Applier ?? DonQuixote_bleeding,
+                        (CardModel)null,
+                        (CardPlay)null);
+                }
+                else
+                {
+                    // 关掉增强：按普通伤害结算，会先吃格挡，也会被「坚不可摧 / 无实体 / 难以杀灭」压下来。
+                    await CreatureCmd.Damage(
+                        DonQuixote_ctx,
+                        DonQuixote_bleeding,
+                        DonQuixote_perHit,
+                        (ValueProp)0,
+                        DonQuixote_bleed.Applier ?? DonQuixote_bleeding,
+                        (CardModel)null,
+                        (CardPlay)null);
+                }
             }
-            else
+            finally
             {
-                // 关掉增强：按普通伤害结算，会先吃格挡，也会被「坚不可摧 / 无实体 / 难以杀灭」压下来。
-                await CreatureCmd.Damage(
-                    DonQuixote_ctx,
-                    DonQuixote_bleeding,
-                    DonQuixote_perHit,
-                    (ValueProp)0,
-                    DonQuixote_bleed.Applier ?? DonQuixote_bleeding,
-                    (CardModel)null,
-                    (CardPlay)null);
+                DonQuixoteBleedHitState.DonQuixote_End(DonQuixote_bleeding);
             }
 
             DonQuixoteModEntry.DonQuixote_Logger?.Info(
                 "[DonQuixote] bleed hp loss " + DonQuixote_perHit
                 + " -> hp " + DonQuixote_hpBefore + " => " + DonQuixote_bleeding.CurrentHp
                 + " dead=" + DonQuixote_bleeding.IsDead, 0);
+
+            // 设置页「根据流血造成的伤害获得血宴」（默认关闭）：
+            // 开启后是**替换**掉「按强度给血宴」，不是额外再给一份。
+            // 只按真正扣掉的血量算——被格挡吸收的、超杀的、被限伤压下来的都不算；
+            // 伤口破坏的 ×1.5 已经体现在 DonQuixote_perHit 里，所以会连带提高血宴。
+            int DonQuixote_damageFeast = 0;
+            if (DonQuixoteSettingsPage.DonQuixote_FeastFromBleedDamageEnabled)
+            {
+                // 打死了就按「死前剩余生命」算，超杀溢出不计。
+                DonQuixote_damageFeast = DonQuixote_bleeding.IsDead
+                    ? DonQuixote_hpBefore
+                    : DonQuixote_hpBefore - DonQuixote_bleeding.CurrentHp;
+
+                if (DonQuixote_damageFeast < 0)
+                {
+                    DonQuixote_damageFeast = 0;
+                }
+            }
+
+            // 血宴的基数：默认按触发强度（伤口破坏的 ×1.5 不加血宴）；
+            // 开启「根据流血造成的伤害获得血宴」后换成实际伤害（伤口破坏的 ×1.5 生效）。
+            int DonQuixote_feastBase = DonQuixoteSettingsPage.DonQuixote_FeastFromBleedDamageEnabled
+                ? DonQuixote_damageFeast
+                : DonQuixote_strength;
+
+            if (DonQuixote_feastBase <= 0)
+            {
+                continue;
+            }
 
             // 血宴给场上所有玩家角色（联机时队友也能用「血宴 X」的卡）。
             foreach (Creature DonQuixote_ally in DonQuixote_feastTargets)
@@ -1001,11 +1166,27 @@ internal static class DonQuixoteBloodMagic
                     continue;
                 }
 
+                int DonQuixote_gain =
+                    DonQuixote_feastBase
+                    * (DonQuixote_FeastGainMultiplier < 1 ? 1 : DonQuixote_FeastGainMultiplier);
+
                 await DonQuixote_GainBloodFeast(
                     DonQuixote_ctx,
                     DonQuixote_ally,
-                    DonQuixote_strength * (DonQuixote_FeastGainMultiplier < 1 ? 1 : DonQuixote_FeastGainMultiplier),
+                    DonQuixote_gain,
                     null);
+            }
+
+            if (DonQuixote_feastBase > 0)
+            {
+                DonQuixoteModEntry.DonQuixote_Logger?.Info(
+                    "[DonQuixote] bleed feast: base=" + DonQuixote_feastBase
+                    + " (" + (DonQuixoteSettingsPage.DonQuixote_FeastFromBleedDamageEnabled
+                        ? "damage"
+                        : "strength")
+                    + ") strength=" + DonQuixote_strength
+                    + " hp_lost=" + DonQuixote_damageFeast
+                    + " to each of " + DonQuixote_feastTargets.Count + " players", 0);
             }
         }
 

@@ -80,6 +80,24 @@ public sealed class DonQuixotePowerSanchoKindred : ModPowerTemplate
             return;
         }
 
+        // 「不灭」牌的「消耗→自动打出」是同一次使用的第二段，不再算一次「使用卡牌」。
+        if (DonQuixote.Enchantments.DonQuixoteIndestructibleState.DonQuixote_AutoPlaying)
+        {
+            return;
+        }
+
+        // 同一次「打出」只结算一次（钩子被多个状态实例重复派发时不会变成 +4）。
+        if (!DonQuixoteCardPlayLedger.DonQuixote_TryMark(DonQuixote_cardPlay))
+        {
+            return;
+        }
+
+        // 只有「技能牌」才算：攻击 / 能力 / 状态 / 诅咒都不给流血与血宴。
+        if (DonQuixote_cardPlay.Card?.Type != CardType.Skill)
+        {
+            return;
+        }
+
         // 自身 +2 级流血（只加强度，层数交给流血系统按规则补）。
         await DonQuixoteBloodMagic.DonQuixote_ApplyBleed(
             DonQuixote_choiceContext,

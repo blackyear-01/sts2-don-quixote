@@ -117,9 +117,11 @@ internal static class DonQuixoteWhiteMoonHpLossPatch
 internal static class DonQuixoteWhiteMoonIntentPatch
 {
     /// <summary>
-    /// 和 DonQuixoteWhiteMoonKnight.DonQuixote_MoveOath 保持一致。
+    /// 和 DonQuixoteWhiteMoonKnight 的箭矢意图保持一致（阶段 1 / 阶段 2 各一个状态 id）。
     /// </summary>
-    private const string DonQuixote_OathStateId = "WHITE_MOON_OATH";
+    private const string DonQuixote_ArrowStateId = "WHITE_MOON_ARROW";
+
+    private const string DonQuixote_ArrowStateIdTwo = "WHITE_MOON_ARROW_P2";
 
     private static void Postfix(NCreature __instance)
     {
@@ -131,7 +133,9 @@ internal static class DonQuixoteWhiteMoonIntentPatch
                 return;
             }
 
-            bool DonQuixote_Oath = DonQuixote_Entity.Monster.NextMove?.StateId == DonQuixote_OathStateId;
+            string DonQuixote_next = DonQuixote_Entity.Monster.NextMove?.StateId;
+            bool DonQuixote_Oath = string.Equals(DonQuixote_next, DonQuixote_ArrowStateId, StringComparison.Ordinal)
+                || string.Equals(DonQuixote_next, DonQuixote_ArrowStateIdTwo, StringComparison.Ordinal);
             if (DonQuixote_Oath)
             {
                 DonQuixoteWhiteMoonPose.DonQuixote_HoldBowAim(DonQuixote_Entity);

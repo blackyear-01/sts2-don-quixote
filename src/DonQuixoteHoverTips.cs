@@ -126,6 +126,7 @@ internal static class DonQuixoteHoverTips
         ["DonQuixotePleaseHelp"] = new[] { "corruption" },
         ["DonQuixoteReinforceDefense"] = new[] { "reinforceddefense", "wavering" },
         ["DonQuixoteResoluteHeart"] = new[] { "corruption", "braveheart" },
+        ["DonQuixoteWakingDream"] = new[] { "cleareyes" },
         ["DonQuixoteThreeDayDuel"] = new[] { "corruption", "dueltarget", "duelrenewal" },
         ["DonQuixoteWoundBloom"] = new[] { "wounddestruction" },
     };
@@ -326,6 +327,8 @@ internal static class DonQuixoteHoverTips
                 return ModelDb.Power<DonQuixotePowerBloodRecast>();
             case "braveheart":
                 return ModelDb.Power<DonQuixotePowerBraveHeart>();
+            case "cleareyes":
+                return ModelDb.Power<DonQuixotePowerClearEyes>();
             case "grit":
                 return ModelDb.Power<DonQuixotePowerGrit>();
             case "gritcap":

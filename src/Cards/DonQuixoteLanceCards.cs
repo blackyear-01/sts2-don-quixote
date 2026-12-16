@@ -518,11 +518,8 @@ public sealed class DonQuixoteBloodRecast : ModCardTemplate
 
         await PowerCmd.Apply<DonQuixotePowerBloodRecast>(DonQuixote_ctx, Owner.Creature, 1m, Owner.Creature, this, false);
 
-        if (IsUpgraded)
-        {
-            DonQuixoteBloodMagic.DonQuixote_Find<DonQuixotePowerBloodRecast>(Owner.Creature)
-                ?.DonQuixote_Amplified = true;
-        }
+        DonQuixoteBloodMagic.DonQuixote_Find<DonQuixotePowerBloodRecast>(Owner.Creature)
+            ?.DonQuixote_Initialize(IsUpgraded);
     }
 }
 

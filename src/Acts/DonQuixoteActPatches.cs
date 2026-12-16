@@ -18,7 +18,151 @@ using MegaCrit.Sts2.Core.Saves.Runs;
 namespace DonQuixote.Acts;
 
 /// <summary>
-/// 把「折射轨道线」接在本局章节列表的最后。
+/// 「折射轨道线」的层位安排：**永不插队，一律压在末尾**。
+///
+/// 规则（2026-12-08 起）：
+/// - 原版三层（建筑师三层，index 0~2）之后
+/// - **所有其它 mod 新增的层之后** —— 它永远是整条章节线的压轴
+/// - 只有一个原版三层时，它自然就是「第 4 层」
+///
+/// 以前是「固定占第 4 槽、把别的 mod 挤到第 5 开始」；现在反过来，把它排到最后，
+/// 这样别的 mod 的加时层不会被挤到我们后面，顺序对玩家来说更可预期。
+/// </summary>
+internal static class DonQuixoteRailSlot
+{
+    /// <summary>
+    /// 原版章节层数（建筑师三层）。折射轨道线要排在这之后。
+    /// </summary>
+    public const int DonQuixote_VanillaActs = 3;
+
+    /// <summary>
+    /// 这一层是不是「折射轨道线」（按类型或 Id 判，兼容 mutable 副本）。
+    /// </summary>
+    public static bool DonQuixote_IsRail(ActModel? DonQuixote_act, ActModel? DonQuixote_rail)
+    {
+        if (DonQuixote_act == null)
+        {
+            return false;
+        }
+
+        if (DonQuixote_act is DonQuixoteRefractionRail)
+        {
+            return true;
+        }
+
+        return DonQuixote_rail != null && DonQuixote_act.Id == DonQuixote_rail.Id;
+    }
+
+    public static bool DonQuixote_Contains(IEnumerable<ActModel> DonQuixote_acts)
+    {
+        if (DonQuixote_acts == null)
+        {
+            return false;
+        }
+
+        ActModel? DonQuixote_rail = ModelDb.Act<DonQuixoteRefractionRail>();
+        foreach (ActModel DonQuixote_act in DonQuixote_acts)
+        {
+            if (DonQuixote_IsRail(DonQuixote_act, DonQuixote_rail))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// 折射轨道线在列表里的实际下标；还不在列表里返回 -1。
+    /// </summary>
+    public static int DonQuixote_Find(IReadOnlyList<ActModel> DonQuixote_acts)
+    {
+        if (DonQuixote_acts == null)
+        {
+            return -1;
+        }
+
+        ActModel? DonQuixote_rail = ModelDb.Act<DonQuixoteRefractionRail>();
+        for (int DonQuixote_i = 0; DonQuixote_i < DonQuixote_acts.Count; DonQuixote_i++)
+        {
+            if (DonQuixote_IsRail(DonQuixote_acts[DonQuixote_i], DonQuixote_rail))
+            {
+                return DonQuixote_i;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>
+    /// 把折射轨道线压到末尾（其它 mod 的层之后）。已经压轴时什么也不做（返回 false）。
+    /// </summary>
+    /// <param name="DonQuixote_mutable">
+    /// true = 插 mutable 副本（写进 RunState.Acts 的场景：运行时补层、读档修正）；
+    /// false = 插 ModelDb 里的 canonical 实例（开新档的章节表，游戏随后会自己 ToMutable，
+    /// 这里若插 mutable，NGame.StartNewSingleplayerRun 会抛 MutableModelException 直接黑屏）。
+    /// </param>
+    public static bool DonQuixote_Insert(
+        List<ActModel> DonQuixote_acts, bool DonQuixote_mutable, out string DonQuixote_note)
+    {
+        DonQuixote_note = string.Empty;
+
+        if (DonQuixote_acts == null)
+        {
+            return false;
+        }
+
+        int DonQuixote_existing = DonQuixote_Find(DonQuixote_acts);
+
+        // 已经在最后一位 → 压轴达成，不用动。
+        if (DonQuixote_existing >= 0 && DonQuixote_existing == DonQuixote_acts.Count - 1)
+        {
+            return false;
+        }
+
+        if (DonQuixote_existing >= 0)
+        {
+            // 已经有实例在列表里（可能是已经生成过房间的 mutable）：**原地搬**，不重造。
+            // 重新 ToMutable 会丢掉已生成的房间，玩家可能直接进到空层。
+            ActModel DonQuixote_keep = DonQuixote_acts[DonQuixote_existing];
+            DonQuixote_acts.RemoveAt(DonQuixote_existing);
+            DonQuixote_acts.Add(DonQuixote_keep);
+
+            DonQuixote_note = "moved from act " + (DonQuixote_existing + 1)
+                + " to act " + DonQuixote_acts.Count;
+
+            return true;
+        }
+
+        DonQuixoteRefractionRail? DonQuixote_rail = ModelDb.Act<DonQuixoteRefractionRail>();
+        if (DonQuixote_rail == null)
+        {
+            return false;
+        }
+
+        if (DonQuixote_acts.Count < DonQuixote_VanillaActs)
+        {
+            // 层数还没凑齐原版三层（异常情况）：先不插，等 SetActInternal 那边再补。
+            return false;
+        }
+
+        ActModel DonQuixote_entry = DonQuixote_mutable
+            ? DonQuixote_rail.ToMutable()
+            : (ActModel)DonQuixote_rail;
+
+        DonQuixote_acts.Add(DonQuixote_entry);
+
+        DonQuixote_note = "appended after [" + string.Join(",",
+            DonQuixote_acts.Take(DonQuixote_acts.Count - 1)
+                .Select(DonQuixote_act => DonQuixote_act?.GetType().Name ?? "null"))
+            + "] as act " + DonQuixote_acts.Count;
+
+        return true;
+    }
+}
+
+/// <summary>
+/// 开新档时的章节表：折射轨道线压在**所有层之后**（其它 mod 新增的层也在它前面）。
 /// </summary>
 [HarmonyPatch(typeof(ActModel), nameof(ActModel.GetRandomList))]
 internal static class DonQuixoteActListPatch
@@ -27,66 +171,73 @@ internal static class DonQuixoteActListPatch
 
     private static bool DonQuixote_Logged;
 
+    /// <summary>
+    /// 别的 mod 也在同一个 postfix 里往章节表追加层时，谁后追加谁就在后面。
+    /// Harmony 的 postfix 按优先级升序执行（高优先级在外层、最后才返回），
+    /// 所以这里用 First，保证我们**最后一个**追加 —— 压轴。
+    /// </summary>
+    [HarmonyPriority(Priority.First)]
     [HarmonyPostfix]
     private static void Postfix(ref IEnumerable<ActModel> __result)
     {
         try
         {
-            if (!DonQuixoteSettingsPage.DonQuixote_RailEnabled)
+            // 注意：这里**不能**用 DonQuixote_RailEnabled。
+            // GetRandomList 在 RunState 建好之前就跑，那时 RunManager.State 还是上一局，
+            // 读本局快照会拿到上一局的值（上一局关过 → 新局永远开不出第四层）。
+            if (!DonQuixoteSettingsPage.DonQuixote_RailEnabledForNewRun)
             {
+                DonQuixoteModEntry.DonQuixote_Logger?.Info(
+                    "[DonQuixote] refraction rail skipped: disabled by settings", 0);
                 return;
             }
 
-            if (__result is not List<ActModel> DonQuixote_List)
+            // 别家 mod（BaseLib 等）也可能在同一处换掉 __result 的具体类型，
+            // 所以不要求一定是 List<ActModel>：取一份可变副本，改完再塞回去。
+            if (__result == null)
             {
+                DonQuixoteModEntry.DonQuixote_Logger?.Info(
+                    "[DonQuixote] refraction rail skipped: act list is null", 0);
                 return;
             }
 
-            ActModel DonQuixote_Act = ModelDb.Act<DonQuixoteRefractionRail>();
-            if (DonQuixote_Act == null)
+            List<ActModel> DonQuixote_List = __result as List<ActModel> ?? __result.ToList();
+
+            bool DonQuixote_rewrapped = !ReferenceEquals(__result, DonQuixote_List);
+
+            if (DonQuixote_List.Count < DonQuixoteRailSlot.DonQuixote_VanillaActs)
             {
+                // 原版至少三层；不足三层说明章节表还没拼好，留给 SetActInternal 兜底。
+                DonQuixoteModEntry.DonQuixote_Logger?.Info(
+                    "[DonQuixote] refraction rail skipped: act list too short (" + DonQuixote_List.Count + ")", 0);
                 return;
             }
 
-            foreach (ActModel DonQuixote_Existing in DonQuixote_List)
+            bool DonQuixote_added = DonQuixoteRailSlot.DonQuixote_Insert(
+                DonQuixote_List, false, out string DonQuixote_note);
+
+            if (DonQuixote_added && DonQuixote_rewrapped)
             {
-                if (DonQuixote_Existing != null
-                    && (ReferenceEquals(DonQuixote_Existing, DonQuixote_Act)
-                        || DonQuixote_Existing.Id == DonQuixote_Act.Id))
-                {
-                    return;
-                }
+                __result = DonQuixote_List;
             }
 
-            // 已经不是原版三层（别的 mod 已经补了自己的第四幕）→ 先不插。
-            if (DonQuixote_List.Count != 3)
+            DonQuixoteModEntry.DonQuixote_Logger?.Info(
+                "[DonQuixote] refraction rail list patch: added=" + DonQuixote_added
+                + " acts=" + DonQuixote_List.Count
+                + " type=" + __result.GetType().Name
+                + (DonQuixote_added ? " note=" + DonQuixote_note : string.Empty), 0);
+
+            if (!DonQuixote_added)
             {
                 return;
             }
-
-            // 第三层不是原版的荣耀：这一层的归属权在别的 mod 手里。
-            ActModel DonQuixote_Third = DonQuixote_List[DonQuixote_List.Count - 1];
-            if (DonQuixote_Third is not Glory)
-            {
-                if (!DonQuixote_Logged)
-                {
-                    DonQuixote_Logged = true;
-                    DonQuixoteModEntry.DonQuixote_Logger?.Info(
-                        "[DonQuixote] act3 is " + (DonQuixote_Third?.GetType().Name ?? "null")
-                        + " (not Glory) -> refraction rail will be deferred to the tail at runtime", 0);
-                }
-
-                return;
-            }
-
-            DonQuixote_List.Add(DonQuixote_Act);
 
             if (!DonQuixote_Logged)
             {
                 DonQuixote_Logged = true;
                 DonQuixoteModEntry.DonQuixote_Logger?.Info(
-                    "[DonQuixote] refraction rail appended as fourth act (acts="
-                    + DonQuixote_List.Count + ")", 0);
+                    "[DonQuixote] refraction rail pinned to the tail (" + DonQuixote_note
+                    + ", acts=" + DonQuixote_List.Count + ")", 0);
             }
         }
         catch (Exception DonQuixote_Exception)
@@ -104,7 +255,9 @@ internal static class DonQuixoteActListPatch
 }
 
 /// <summary>
-/// 顺延：第四层已经被别的 mod 占了的话，把我们的层接在它后面。
+/// 运行时兜底与校正：
+/// 1. 进原版最后一层（荣耀）时，把已经放进列表的我们那一层**校正到末尾**（防别的 mod 后追加挤到我们后面）；
+/// 2. 第一次离开原版三层时，如果前面都没补上，就地压到末尾并把房间生成出来。
 /// </summary>
 [HarmonyPatch(typeof(RunManager), nameof(RunManager.SetActInternal))]
 internal static class DonQuixoteRailDeferPatch
@@ -130,7 +283,13 @@ internal static class DonQuixoteRailDeferPatch
                 ? DonQuixote_Index
                 : -1;
 
-            if (actIndex < 3)
+            int DonQuixote_lastVanilla = DonQuixoteRailSlot.DonQuixote_VanillaActs - 1;
+
+            // 只关心两个时机：
+            //   actIndex == 2  进原版最后一层（荣耀）—— 章节表已定型，把我们的层校正到末尾；
+            //   actIndex == 3  第一次离开原版三层 —— 万一前面都没补上，在这里补到末尾。
+            if (actIndex != DonQuixote_lastVanilla
+                && actIndex != DonQuixoteRailSlot.DonQuixote_VanillaActs)
             {
                 return;
             }
@@ -142,54 +301,64 @@ internal static class DonQuixoteRailDeferPatch
             }
 
             IReadOnlyList<ActModel> DonQuixote_Acts = DonQuixote_State.Acts;
-            if (DonQuixote_Acts == null || DonQuixote_Acts.Count == 0)
+            if (DonQuixote_Acts == null)
             {
                 return;
             }
 
-            // 只处理「要进的就是当前最后一层」这种情况。
-            if (actIndex != DonQuixote_Acts.Count - 1)
-            {
-                return;
-            }
+            int DonQuixote_existing = DonQuixoteRailSlot.DonQuixote_Find(DonQuixote_Acts);
 
-            if (DonQuixote_Acts[actIndex] is DonQuixoteRefractionRail)
+            if (actIndex == DonQuixote_lastVanilla)
             {
-                return;
-            }
+                // 已经压轴 → 不必动。
+                if (DonQuixote_existing == DonQuixote_Acts.Count - 1)
+                {
+                    return;
+                }
 
-            foreach (ActModel DonQuixote_Existing in DonQuixote_Acts)
+                // 还没进列表（开新档的 postfix 因某种原因没跑到，比如设置是在开局后才打开的）
+                // 也在这里补上：进第 3 层是**最后一个**能补的时机 ——
+                // Acts 只有 3 层时永远不会发生 SetActInternal(3)，第 3 层打完就直接通关。
+            }
+            else
             {
-                if (DonQuixote_Existing is DonQuixoteRefractionRail)
+                // 已经有我们那一层了就别重复加。
+                if (DonQuixote_existing >= 0)
                 {
                     return;
                 }
             }
 
-            DonQuixoteRefractionRail? DonQuixote_Rail = ModelDb.Act<DonQuixoteRefractionRail>();
-            if (DonQuixote_Rail == null)
+            List<ActModel> DonQuixote_Next = DonQuixote_Acts.ToList();
+            bool DonQuixote_isNew = DonQuixote_existing < 0;
+
+            if (!DonQuixoteRailSlot.DonQuixote_Insert(
+                    DonQuixote_Next, true, out string DonQuixote_note))
             {
                 return;
             }
 
-            ActModel DonQuixote_Mutable = DonQuixote_Rail.ToMutable();
-
-            List<ActModel> DonQuixote_Next = DonQuixote_Acts.ToList();
-            DonQuixote_Next.Add(DonQuixote_Mutable);
+            int DonQuixote_placed = DonQuixoteRailSlot.DonQuixote_Find(DonQuixote_Next);
+            if (DonQuixote_placed < 0)
+            {
+                return;
+            }
 
             AccessTools.PropertySetter(typeof(RunState), "Acts")
                 .Invoke(DonQuixote_State, new object[] { DonQuixote_Next });
 
-            DonQuixote_Mutable.GenerateRooms(DonQuixote_State);
+            if (DonQuixote_isNew)
+            {
+                // 新插进来的那一层要自己生成房间（别的层已经有房间了）。
+                DonQuixote_Next[DonQuixote_placed].GenerateRooms(DonQuixote_State);
+            }
 
             if (!DonQuixote_Logged)
             {
                 DonQuixote_Logged = true;
                 DonQuixoteModEntry.DonQuixote_Logger?.Info(
-                    "[DonQuixote] refraction rail deferred to slot " + (DonQuixote_Next.Count - 1)
-                    + " (act " + actIndex + " belongs to another mod: "
-                    + DonQuixote_Acts[actIndex].GetType().Name + ", acts="
-                    + DonQuixote_Next.Count + ")", 0);
+                    "[DonQuixote] refraction rail pinned to the tail at runtime (" + DonQuixote_note
+                    + "; entering act " + (actIndex + 1) + ", acts=" + DonQuixote_Next.Count + ")", 0);
             }
         }
         catch (Exception DonQuixote_Exception)
@@ -407,8 +576,15 @@ internal static class DonQuixoteAct3DoubleBossPatch
             }
 
             IReadOnlyList<ActModel> DonQuixote_acts = DonQuixote_state.Acts;
-            bool DonQuixote_railIsLast = DonQuixote_acts != null && DonQuixote_acts.Count > 0
-                && DonQuixote_acts[DonQuixote_acts.Count - 1] is DonQuixoteRefractionRail;
+            int DonQuixote_railIndex = DonQuixote_acts != null
+                ? DonQuixoteRailSlot.DonQuixote_Find(DonQuixote_acts)
+                : -1;
+
+            // 我们的层必须确实排在原版三层之后：只有那样第 3 层才不再是「最后一层」，
+            // 原版才会跳过双 Boss 的生成，这里才需要补。
+            // 旧版判据是「我们的层在 index 3」；现在它可能被别的 mod 顶到更后面，所以按「在我们层之前」判。
+            bool DonQuixote_railAfter =
+                DonQuixote_railIndex > DonQuixoteRailSlot.DonQuixote_VanillaActs - 1;
 
             // 双重 Boss 的判据。
             bool DonQuixote_doubleBoss =
@@ -419,14 +595,14 @@ internal static class DonQuixoteAct3DoubleBossPatch
 
             DonQuixoteModEntry.DonQuixote_Logger?.Info(
                 "[DonQuixote] act3 boss check: double=" + DonQuixote_doubleBoss
-                + " railLast=" + DonQuixote_railIsLast
+                + " railAfter=" + DonQuixote_railAfter + "(index " + DonQuixote_railIndex + ")"
                 + " second=" + (__instance.SecondBossEncounter?.Id.Entry ?? "none")
                 + " asc=" + DonQuixote_state.AscensionLevel
                 + " mode=" + DonQuixote_state.GameMode, 0);
 
-            if (!DonQuixote_railIsLast)
+            if (!DonQuixote_railAfter)
             {
-                // 最后一层不是我们的层：原版自己会处理，不插手。
+                // 我们没在它后面加层：这一层就是最后一层，原版自己会处理双 Boss，不插手。
                 return;
             }
 
@@ -479,6 +655,8 @@ internal static class DonQuixoteRailLegacySavePatch
 {
     private static bool DonQuixote_Warned;
 
+    private static bool DonQuixote_Logged;
+
     [HarmonyPostfix]
     private static void Postfix(RunState __result)
     {
@@ -495,62 +673,59 @@ internal static class DonQuixoteRailLegacySavePatch
                 return;
             }
 
-            // 情况一：让位规则之前的老存档，摘掉我们提前占住的第四层。
-            if (__result.CurrentActIndex < 3
-                && DonQuixote_Acts.Count == 4
-                && DonQuixote_Acts[3] is DonQuixoteRefractionRail
-                && DonQuixote_Acts[2] is not Glory)
-            {
-                AccessTools.PropertySetter(typeof(RunState), "Acts")
-                    .Invoke(__result, new object[] { DonQuixote_Acts.Take(3).ToList() });
-
-                DonQuixoteModEntry.DonQuixote_Logger?.Info(
-                    "[DonQuixote] legacy save: dropped refraction rail from acts (act3 is "
-                    + (DonQuixote_Acts[2]?.GetType().Name ?? "null")
-                    + ", it will be deferred after the other mod's fourth act)", 0);
-                return;
-            }
-
-            // 情况二：已经在别人的第四层里，替它补上我们顺延的那一层。
-            if (__result.CurrentActIndex < 3
-                || __result.CurrentActIndex != DonQuixote_Acts.Count - 1)
-            {
-                return;
-            }
-
-            if (DonQuixote_Acts[__result.CurrentActIndex] is DonQuixoteRefractionRail)
-            {
-                return;
-            }
-
-            foreach (ActModel DonQuixote_Existing in DonQuixote_Acts)
-            {
-                if (DonQuixote_Existing is DonQuixoteRefractionRail)
-                {
-                    return;
-                }
-            }
-
-            DonQuixoteRefractionRail? DonQuixote_Rail = ModelDb.Act<DonQuixoteRefractionRail>();
-            if (DonQuixote_Rail == null)
-            {
-                return;
-            }
-
-            ActModel DonQuixote_Mutable = DonQuixote_Rail.ToMutable();
             List<ActModel> DonQuixote_Next = DonQuixote_Acts.ToList();
-            DonQuixote_Next.Add(DonQuixote_Mutable);
+            int DonQuixote_existing = DonQuixoteRailSlot.DonQuixote_Find(DonQuixote_Next);
+
+            // 情况一：存档里已经有我们那一层 → **一律保持原顺序，不动**。
+            //
+            // 以前是「搬回第 4 槽」；现在压轴规则下，把中间的一层挪到末尾会让
+            // CurrentActIndex 指向别的层，玩家读档后直接跳层。
+            // 所以老存档（我们在第 4、别的 mod 层跟在后面）就按老顺序走完，
+            // 只有新开的档才保证「我们在最后」。
+            if (DonQuixote_existing >= 0)
+            {
+                if (!DonQuixote_Logged)
+                {
+                    DonQuixote_Logged = true;
+                    DonQuixoteModEntry.DonQuixote_Logger?.Info(
+                        "[DonQuixote] legacy save: refraction rail kept at act "
+                        + (DonQuixote_existing + 1) + " of " + DonQuixote_Next.Count
+                        + " (current act " + __result.CurrentActIndex + ", left untouched)", 0);
+                }
+
+                return;
+            }
+
+            // 情况二：老存档根本没记我们那一层，而玩家已经打到原版三层之后 → 压到末尾补回去。
+            if (__result.CurrentActIndex < DonQuixoteRailSlot.DonQuixote_VanillaActs)
+            {
+                return;
+            }
+
+            if (!DonQuixoteRailSlot.DonQuixote_Insert(
+                    DonQuixote_Next, true, out string DonQuixote_note))
+            {
+                return;
+            }
+
+            int DonQuixote_placed = DonQuixoteRailSlot.DonQuixote_Find(DonQuixote_Next);
+            if (DonQuixote_placed < 0)
+            {
+                return;
+            }
 
             AccessTools.PropertySetter(typeof(RunState), "Acts")
                 .Invoke(__result, new object[] { DonQuixote_Next });
 
-            DonQuixote_Mutable.GenerateRooms(__result);
+            DonQuixote_Next[DonQuixote_placed].GenerateRooms(__result);
 
-            DonQuixoteModEntry.DonQuixote_Logger?.Info(
-                "[DonQuixote] legacy save: refraction rail restored to slot "
-                + (DonQuixote_Next.Count - 1) + " after another mod's act "
-                + __result.CurrentActIndex + " (" + DonQuixote_Acts[__result.CurrentActIndex].GetType().Name
-                + ")", 0);
+            if (!DonQuixote_Logged)
+            {
+                DonQuixote_Logged = true;
+                DonQuixoteModEntry.DonQuixote_Logger?.Info(
+                    "[DonQuixote] legacy save: refraction rail restored to the tail ("
+                    + DonQuixote_note + ", current act " + __result.CurrentActIndex + ")", 0);
+            }
         }
         catch (Exception DonQuixote_Exception)
         {

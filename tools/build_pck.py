@@ -174,6 +174,8 @@ TEXTURES = {
     'clot_spike_front.png': 'DonQuixote/images/vfx/clot_spike_front.png',
     'clot_spike_back.png': 'DonQuixote/images/vfx/clot_spike_back.png',
     'weapon_throw.png': 'DonQuixote/images/vfx/weapon_throw.png',
+    # 「心-勇敢的骑士」获得时角色身后的心焰：tools/gen_brave_heart_flame.py 导出（51 帧 / 10fps，已抠黑底）
+    'brave_heart_flame_sheet.png': 'DonQuixote/images/vfx/brave_heart_flame_sheet.png',
     'power_follower.png': 'DonQuixote/images/powers/follower.png',
     'power_follower_big.png': 'DonQuixote/images/powers/follower_big.png',
     'power_blood_bag.png': 'DonQuixote/images/powers/blood_bag.png',
@@ -379,10 +381,24 @@ TEXTURES = {
     'barry_guard.png': 'DonQuixote/images/creatures/barry_guard.png',
     'barry_die.png': 'DonQuixote/images/creatures/barry_die.png',
     'bg_white_moon.png': 'DonQuixote/images/creatures/bg_white_moon.png',
+    # 巴里战入场动画：tools/gen_barry_intro.py 导出的 107 帧精灵表（30fps）。
+    'barry_intro_sheet.png': 'DonQuixote/images/creatures/barry_intro_sheet.png',
     'power_white_moon_knight.png': 'DonQuixote/images/powers/white_moon_knight.png',
     'power_white_moon_knight_big.png': 'DonQuixote/images/powers/white_moon_knight_big.png',
     'power_white_moon_duel.png': 'DonQuixote/images/powers/white_moon_duel.png',
     'power_white_moon_duel_big.png': 'DonQuixote/images/powers/white_moon_duel_big.png',
+    # 折射轨道线 Boss 战新增的状态图标（tools/rail_icons.py 从 资源\效果 生成）
+    # 情感等级按层数换图标，0~5 级各一张（0 级是战斗初始等级；4、5 级是用户自己出的图）。
+    **{'power_%s.png' % k: 'DonQuixote/images/powers/%s.png' % k for k in (
+        'arrow_red', 'arrow_white', 'arrow_black', 'arrow_blue',
+        'impaled_red', 'impaled_white', 'impaled_black', 'impaled_blue',
+        'emotion_level_0', 'emotion_level_1', 'emotion_level_2', 'emotion_level_3',
+        'emotion_level_4', 'emotion_level_5', 'mind_scar')},
+    **{'power_%s_big.png' % k: 'DonQuixote/images/powers/%s_big.png' % k for k in (
+        'arrow_red', 'arrow_white', 'arrow_black', 'arrow_blue',
+        'impaled_red', 'impaled_white', 'impaled_black', 'impaled_blue',
+        'emotion_level_0', 'emotion_level_1', 'emotion_level_2', 'emotion_level_3',
+        'emotion_level_4', 'emotion_level_5', 'mind_scar')},
     # 意图 1 / 4 的挥砍帧（4 帧）与意图 3 的拉弓帧（16 帧）
     **{'barry_atk_f%d.png' % i: 'DonQuixote/images/creatures/barry_atk_f%d.png' % i for i in range(4)},
     **{'barry_oath_f%d.png' % i: 'DonQuixote/images/creatures/barry_oath_f%d.png' % i for i in range(16)},
@@ -420,11 +436,14 @@ TEXTURES = {
 ANIM_DIR = os.path.join(MOD_ROOT, "assets", "animations")
 AUDIO_DIR = os.path.join(MOD_ROOT, "assets", "audio")
 
-# 自定义曲子：不经过 Godot 的导入管线，直接把原始 ogg 放进 PCK，
-# 运行时用 AudioStreamOggVorbis.LoadFromFile("res://...") 读（见 DonQuixoteStageDirector.cs）。
+# 自定义曲子：不经过 Godot 的导入管线，直接把原始音频放进 PCK，
+# 运行时用 AudioStreamOggVorbis.LoadFromFile / AudioStreamMP3.LoadFromFile("res://...") 读
+# （见 DonQuixoteStageDirector.cs、DonQuixoteBarryMusic.cs）。
 AUDIO_PLAIN = {
     "lamancha_carnival.ogg": "DonQuixote/audio/lamancha_carnival.ogg",
     "hero_theme.ogg": "DonQuixote/audio/hero_theme.ogg",
+    # 白月骑士-巴里战 BGM（Studio EIM - Canto VII Battle Theme D）
+    "canto7_battle_d.mp3": "DonQuixote/audio/canto7_battle_d.mp3",
 }
 
 # spine assets: the atlas page needs the texture import remap, everything else

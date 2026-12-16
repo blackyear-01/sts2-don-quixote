@@ -139,7 +139,10 @@ internal static class DonQuixoteCrossover
                 return;
             }
 
-            _ = DonQuixote_GrantSanchoKindredAsync(DonQuixote_runState);
+            // 和情感等级一样：本地延时再改状态在联机里必然错拍（checksum 按步比对），
+            // 施加统一放到 BeforeCombatStart 钩子尾部（两端同一步、且在第一个 checksum 之前）。
+            DonQuixote_pendingSanchoRun = DonQuixote_runState;
+            DonQuixote_pendingSanchoCombat = DonQuixote_combatState;
         }
         catch (Exception DonQuixote_Exception)
         {
@@ -148,13 +151,48 @@ internal static class DonQuixoteCrossover
         }
     }
 
+    /// <summary>
+    /// 还等着在战斗开始钩子尾部挂桑丘眷属的那场战斗（null = 没有待办）。
+    /// </summary>
+    private static IRunState? DonQuixote_pendingSanchoRun;
+
+    private static ICombatState? DonQuixote_pendingSanchoCombat;
+
+    /// <summary>
+    /// 战斗开始：把登记过的桑丘眷属施加接到 <see cref="Hook.BeforeCombatStart"/> 钩子尾部。
+    ///
+    /// 这里和情感等级用同一个挂点，原因也一样：`AfterPlayerTurnStart` 那一层是「暂停或完成」语义，
+    /// checksum 却在整段玩家循环之后立刻打，施加有时落在比对前、有时落在比对后 → StateDivergence。
+    /// </summary>
+    internal static Task DonQuixote_WrapCombatStart(Task DonQuixote_task, ICombatState? DonQuixote_combatState)
+    {
+        if (DonQuixote_task == null
+            || DonQuixote_combatState == null
+            || DonQuixote_pendingSanchoRun == null
+            || !ReferenceEquals(DonQuixote_pendingSanchoCombat, DonQuixote_combatState))
+        {
+            return DonQuixote_task;
+        }
+
+        IRunState DonQuixote_runState = DonQuixote_pendingSanchoRun;
+        DonQuixote_pendingSanchoRun = null;
+        DonQuixote_pendingSanchoCombat = null;
+
+        return DonQuixote_GrantSanchoAfterCombatStart(DonQuixote_task, DonQuixote_runState);
+    }
+
+    private static async Task DonQuixote_GrantSanchoAfterCombatStart(
+        Task DonQuixote_task,
+        IRunState DonQuixote_runState)
+    {
+        await DonQuixote_task;
+        await DonQuixote_GrantSanchoKindredAsync(DonQuixote_runState);
+    }
+
     private static async Task DonQuixote_GrantSanchoKindredAsync(IRunState DonQuixote_runState)
     {
         try
         {
-            // 等战斗开始的其余钩子先跑完，避免在遍历钩子监听者的过程中改状态表。
-            await Task.Delay(250);
-
             if (!DonQuixoteSettingsPage.DonQuixote_SanchoCrossoverEnabled)
             {
                 return;
@@ -429,6 +467,9 @@ internal static class DonQuixoteCrossover
 /// 注意：Harmony 是按**参数名**注入的，把参数写成 <c>DonQuixote_runState</c> 会报
 /// "Parameter not found" 让整个补丁应用失败（曾经因此让联动整轮没生效）。
 /// 所以这里用位置注入 <c>__0</c>/<c>__1</c>，再在体内改成带前缀的局部变量。
+///
+/// 用 Postfix 而不是 Prefix：桑丘眷属的施加要等所有 <c>BeforeCombatStart</c> 监听器跑完
+/// （不在遍历监听者时改状态），同时仍在第一个 checksum 之前，联机两端才不会错拍。
 /// </summary>
 [HarmonyPatch(typeof(Hook), nameof(Hook.BeforeCombatStart))]
 internal static class DonQuixoteCrossoverCombatStartPatch
@@ -439,5 +480,15 @@ internal static class DonQuixoteCrossoverCombatStartPatch
         ICombatState DonQuixote_combatState = __1;
 
         DonQuixoteCrossover.DonQuixote_OnCombatStart(DonQuixote_runState, DonQuixote_combatState);
+    }
+
+    private static void Postfix(ICombatState __1, ref Task __result)
+    {
+        if (__result == null)
+        {
+            return;
+        }
+
+        __result = DonQuixoteCrossover.DonQuixote_WrapCombatStart(__result, __1);
     }
 }

@@ -170,6 +170,8 @@
   "DON_QUIXOTE_CARD_DON_QUIXOTE_GUARD_RIPOSTE_STRIKE.description": "造成{Damage:diff()}点伤害。\n施加{BleedStrength:diff()}级[red]流血[/red]。",
   "DON_QUIXOTE_CARD_DON_QUIXOTE_RESOLUTE_HEART.title": "勇敢骑士的决心",
   "DON_QUIXOTE_CARD_DON_QUIXOTE_RESOLUTE_HEART.description": "[gold]堕落[/gold] {Corruption:diff()}。\n获得[gold]心-勇敢的骑士[/gold]。",
+  "DON_QUIXOTE_CARD_DON_QUIXOTE_WAKING_DREAM.title": "于朦胧美好的梦中苏醒",
+  "DON_QUIXOTE_CARD_DON_QUIXOTE_WAKING_DREAM.description": "获得[gold]心-认清现实的决绝[/gold]。",
   "DON_QUIXOTE_CARD_DON_QUIXOTE_HOPE.title": "望",
   "DON_QUIXOTE_CARD_DON_QUIXOTE_HOPE.description": "获得{Hope:diff()}层[gold]望[/gold]。",
   "DON_QUIXOTE_CARD_DON_QUIXOTE_ABANDON_ALL.title": "舍弃身后之物踏上冒险",

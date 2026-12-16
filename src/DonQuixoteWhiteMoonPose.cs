@@ -36,9 +36,12 @@ internal static class DonQuixoteWhiteMoonPose
     private const double DonQuixote_ReleaseWait = 1.45;
 
     /// <summary>
-    /// 和 DonQuixoteWhiteMoonKnight.DonQuixote_MoveOath 保持一致。
+    /// 下一手是不是「举弓」的那一手：箭矢意图（阶段1 / 阶段2 各一个 ID）。
+    /// 以前这里写死了一个并不存在的 WHITE_MOON_OATH，判断永远为 false，等于没挡。
     /// </summary>
-    private const string DonQuixote_OathStateId = "WHITE_MOON_OATH";
+    private const string DonQuixote_OathStateId = "WHITE_MOON_ARROW";
+
+    private const string DonQuixote_OathStateIdTwo = "WHITE_MOON_ARROW_P2";
 
     private static readonly bool DonQuixote_Debug = true;
 
@@ -280,12 +283,15 @@ internal static class DonQuixoteWhiteMoonPose
         // 兜底：战斗房间刚建好时背景可能还没挂上（老逻辑留下的习惯）。
         DonQuixoteWhiteMoonBackdrop.DonQuixote_Show();
 
-        // 意图3 的动作是完整的一套拉弓：这一手期间挨打也不换图。
-        if (DonQuixote_OathInProgress(DonQuixote_Creature))
+        // 举弓期间挨打绝不换图：换 hurt / defend 会把整段拉弓顶掉，看起来就是「被打断」。
+        //
+        // 判据用 DonQuixote_Aiming（端着弓 = 起手途中、瞄准帧、以及等玩家出手的整段时间），
+        // 它跟着动画本身走；OathInProgress 那个状态 ID 判据留着当补充。
+        if (DonQuixote_IsAiming(DonQuixote_Creature) || DonQuixote_OathInProgress(DonQuixote_Creature))
         {
             if (DonQuixote_Debug)
             {
-                DonQuixote_Note(DonQuixote_Label + " ignored (oath in progress)");
+                DonQuixote_Note(DonQuixote_Label + " ignored (bow aiming)");
             }
 
             return;
@@ -299,12 +305,15 @@ internal static class DonQuixoteWhiteMoonPose
     }
 
     /// <summary>
-    /// 下一手是不是「意图3」。
+    /// 下一手是不是「举弓」的那一手（箭矢意图）。
     /// </summary>
     private static bool DonQuixote_OathInProgress(Creature DonQuixote_Creature)
     {
-        return DonQuixote_Creature?.Monster is Monsters.DonQuixoteWhiteMoonKnight DonQuixote_Knight
-            && DonQuixote_Knight.NextMove?.StateId == DonQuixote_OathStateId;
+        string? DonQuixote_State =
+            (DonQuixote_Creature?.Monster as Monsters.DonQuixoteWhiteMoonKnight)?.NextMove?.StateId;
+
+        return string.Equals(DonQuixote_State, DonQuixote_OathStateId, StringComparison.Ordinal)
+            || string.Equals(DonQuixote_State, DonQuixote_OathStateIdTwo, StringComparison.Ordinal);
     }
 
     private static void DonQuixote_PlayAnim(NCreature DonQuixote_Node, string DonQuixote_Anim, bool DonQuixote_Loop)

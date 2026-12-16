@@ -187,10 +187,11 @@ internal static class DonQuixoteEventHelper
         for (int DonQuixote_i = 0; DonQuixote_i < DonQuixote_count; DonQuixote_i++)
         {
             // 联机时所有端都会重复执行这个选项，用 run 的共享 RNG 才能保证各端抽到同一张卡。
+            // 拿不到 RNG 时退化成「永远取第一张」而不是 Random.Shared：宁可每次一样，也不能两端不一样。
             MegaCrit.Sts2.Core.Random.Rng DonQuixote_rng = DonQuixote_EventRng(DonQuixote_player);
             int DonQuixote_index = DonQuixote_rng != null
                 ? DonQuixote_rng.NextInt(DonQuixote_possible.Count)
-                : Random.Shared.Next(DonQuixote_possible.Count);
+                : 0;
 
             CardModel DonQuixote_pick = DonQuixote_possible[DonQuixote_index];
             CardModel DonQuixote_instance = DonQuixote_scope.CreateCard(DonQuixote_pick, DonQuixote_player);
